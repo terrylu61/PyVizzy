@@ -42,7 +42,16 @@ Numeric expressions support `game.exp(x)` and two-argument `max(a, b)`, includin
 - `time()` as an alias for time since launch
 - Selected read-only game properties
 
-Game properties in v0.1 are:
+### Reading game data
+
+Use `game.read("Query.Name", ...)` to access **158 registered Vizzy queries**.
+For example, `game.read("Nav.CraftRight")` reads an attitude axis,
+`game.read("Target.Name")` reads the target name, and
+`game.read("Part.Mass", 0)` reads the mass of part 0. Query names are
+case-sensitive. The registry lists every supported name and its required
+number of inputs. [Complete query registry](pyvizzy/queries.py)
+
+For frequent reads, PyVizzy also provides these **11 attribute shortcuts**:
 
 | Python | Vizzy property |
 | --- | --- |
@@ -50,7 +59,7 @@ Game properties in v0.1 are:
 | `game.total_time` | `Time.TotalTime` |
 | `game.frame_delta_time` | `Time.FrameDeltaTime` |
 | `game.altitude_agl` / `game.altitude_asl` | `Altitude.AGL` / `Altitude.ASL` |
-| `game.surface_velocity` / `game.orbit_velocity` | velocity properties |
+| `game.surface_velocity` / `game.orbit_velocity` | `Vel.SurfaceVelocity` / `Vel.OrbitVelocity` |
 | `game.vertical_velocity` | `Vel.VerticalSurfaceVelocity` |
 | `game.mass` | `Performance.Mass` |
 | `game.throttle` | `Input.Throttle` |
@@ -187,8 +196,9 @@ Paths in the configuration are relative to the project file.
 
 Each build updates the bound program in the craft and writes its standalone
 XML to the source folder's `generated` directory. The first in-place build
-retains the original craft as `TestVizzy.xml.bak`. Reload TestVizzy in Juno  #这个备份我记得应该没了吧 没有这个功能了
-and start a new flight to run both programs.
+retains the original craft as `TestVizzy.xml.bak`; later builds leave that
+backup unchanged. Reload TestVizzy in Juno and start a new flight to run both
+programs.
 
 ## Bind a host and record telemetry
 
@@ -355,6 +365,6 @@ calls inside short-circuit expressions or while conditions are unsupported.
 ## Development and licensing
 
 The implementation uses only Python's standard library and does not copy code
-from third-party Vizzy projects. It is released under the MIT License. No
-repository has been created or published by this project setup.
+from third-party Vizzy projects. It is released under the MIT License. The
+source lives at https://github.com/terrylu61/PyVizzy.
 

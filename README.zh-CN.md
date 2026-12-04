@@ -33,7 +33,13 @@ PyVizzy v0.1 是一个无第三方依赖的原型编译器，把一个刻意做�
 - `time()`，等价于起飞后经过的时间
 - 部分只读的游戏属性
 
-v0.1 支持的游戏属性如下：
+### 读取游戏数据
+
+`game.read(...)` 支持 158 个查询。名称区分大小写，部分查询需要额外参数。例如，`game.read("Nav.CraftRight")` 读取载具右轴，`game.read("Part.Mass", 0)` 读取 0 号部件的质量。[完整查询表及参数个数](pyvizzy/queries.py)
+
+读取油门输入可以写 `game.read("Input.Throttle")`，也可以简写为 `game.throttle`。读取俯仰控制输入用 `game.read("Input.Pitch")`，目前没有 `game.pitch` 简写。若要读取载具当前的俯仰角，用 `game.read("Nav.Pitch")`。
+
+下面列出全部 11 个 `game.xxx` 快捷属性：
 
 | Python | Vizzy 属性 |
 | --- | --- |
@@ -41,7 +47,7 @@ v0.1 支持的游戏属性如下：
 | `game.total_time` | `Time.TotalTime` |
 | `game.frame_delta_time` | `Time.FrameDeltaTime` |
 | `game.altitude_agl` / `game.altitude_asl` | `Altitude.AGL` / `Altitude.ASL` |
-| `game.surface_velocity` / `game.orbit_velocity` | 对应的速度属性 |
+| `game.surface_velocity` / `game.orbit_velocity` | `Vel.SurfaceVelocity` / `Vel.OrbitVelocity` |
 | `game.vertical_velocity` | `Vel.VerticalSurfaceVelocity` |
 | `game.mass` | `Performance.Mass` |
 | `game.throttle` | `Input.Throttle` |
@@ -262,4 +268,4 @@ python -m unittest discover -v
 
 ## 开发与许可
 
-实现只使用 Python 标准库，不复制任何第三方 Vizzy 项目的代码。以 MIT License 发布。本项目搭建过程中未创建或发布任何仓库。
+实现只使用 Python 标准库，不复制任何第三方 Vizzy 项目的代码。以 MIT License 发布。源码在 https://github.com/terrylu61/PyVizzy。
