@@ -125,6 +125,54 @@ python -m pip install -e .
 pyvizzy compile examples/loop_while_counter.py -o counter.xml
 ```
 
+## Game API reference
+
+The compiler accepts only names that are registered in the repository, and no
+documentation is generated. These files are the reference:
+
+| What | Where | Size |
+| --- | --- | --- |
+| `game.read(...)` query names, each with its XML style and input count | `pyvizzy/queries.py` | 158: 74 take no input, 81 take one, 3 take two |
+| The same names as type stubs, so an editor can check them | `pyvizzy/_game.pyi` | 158, argument counts identical to `queries.py` |
+| `game.<attribute>` shortcuts and the Vizzy property each reads | `pyvizzy/generator.py`, `PROPERTY_MAP` | 11 |
+| Instruction blocks: tag, style, selector, ordered inputs | [Vizzy operation samples](docs/vizzy-operations.md) | captured from TestVizzy-info.xml |
+
+`TestVizzy-info.xml` is exported from the game and is not in this repository;
+`queries.py` is the checked-in snapshot. Query names are case-sensitive. The
+prefixes and their counts are `Planet` 38, `Craft` 26, `Part` 16, `Input` 13,
+`Nav` 12, `Misc` 9, `Vel` 9, `Orbit` 8, `Atmosphere` 6, `Time` 5, `Fuel` 4,
+`Target` 4, `Altitude` 2, `Terrain` 2, plus `ActivationGroup`, `Name`,
+`Performance`, and `Raycast` with one each.
+
+`queries.py` and `_game.pyi` hold one list in two forms. Change both together.
+
+String arguments accept these values:
+
+| Call | Literal values |
+| --- | --- |
+| `set_input(name, value)` | `roll`, `pitch`, `yaw`, `throttle`, `brake`, `slider1`–`slider4`, `translateForward`, `translateRight`, `translateUp`, `translationMode` |
+| `set_target_heading(property, value)` | `heading`, `pitch`, `pid-pitch`, `pid-roll` |
+| `lock_nav_sphere(indicator)` | `None`, `Prograde`, `Retrograde`, `Target`, `BurnNode`, `Current`; `Vector` also takes a direction |
+| `set_time_mode(mode)` | `Normal`, `Paused`, `SlowMotion`, `FastForward`, `TimeWarp1`–`TimeWarp10` |
+
+### Editor support
+
+`pyvizzy` ships `py.typed` and `_game.pyi`. Pylance or Pyright completes the
+`game.` attributes and the intrinsics such as `log` and `set_input`, and shows
+their docstrings on hover. `game.read(` offers three overloads, one per input
+count.
+
+`Literal` parameters are not autocompleted, so `game.read("` prompts nothing;
+look the name up in `queries.py`. A wrong name still fails at compile time with
+a located error:
+
+```console
+pyvizzy: error: source.py:5:9: unknown game query 'Nav.Bogus'
+```
+
+Argument counts, `game.<attribute>`, the string arguments above, and the closed
+set of reserved function names are checked the same way.
+
 ## Build from VS Code on Windows
 
 Open the project folder, save the active Python file, and press `Ctrl+Shift+B`.

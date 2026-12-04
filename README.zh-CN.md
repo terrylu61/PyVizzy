@@ -107,6 +107,42 @@ python -m pip install -e .
 pyvizzy compile examples/loop_while_counter.py -o counter.xml
 ```
 
+## 游戏 API 参考
+
+编译器只接受仓库里登记过的名字，也没有自动生成的文档。下面这几个文件就是参考：
+
+| 内容 | 位置 | 规模 |
+| --- | --- | --- |
+| `game.read(...)` 的查询名，以及每个名字的 XML style 和输入个数 | `pyvizzy/queries.py` | 158 条：0 参 74、1 参 81、2 参 3 |
+| 同一份清单的类型存根，供编辑器检查 | `pyvizzy/_game.pyi` | 158 条，参数个数与 `queries.py` 完全一致 |
+| `game.<attribute>` 快捷属性，以及各自读到的 Vizzy 属性 | `pyvizzy/generator.py` 的 `PROPERTY_MAP` | 11 条 |
+| 指令 block 的 tag、style、选择器、有序输入 | [Vizzy 操作示例](docs/vizzy-operations.md) | 抓取自 TestVizzy-info.xml |
+
+`TestVizzy-info.xml` 由游戏导出，不在本仓库；`queries.py` 是它的固化快照。查询名区分大小写。按前缀分组如下：`Planet` 38、`Craft` 26、`Part` 16、`Input` 13、`Nav` 12、`Misc` 9、`Vel` 9、`Orbit` 8、`Atmosphere` 6、`Time` 5、`Fuel` 4、`Target` 4、`Altitude` 2、`Terrain` 2，另有 `ActivationGroup`、`Name`、`Performance`、`Raycast` 各 1 条。
+
+`queries.py` 和 `_game.pyi` 是同一份清单的两种形式，改动时要一起改。
+
+字符串参数只接受下列取值：
+
+| 调用 | 允许的字面量 |
+| --- | --- |
+| `set_input(name, value)` | `roll`、`pitch`、`yaw`、`throttle`、`brake`、`slider1`–`slider4`、`translateForward`、`translateRight`、`translateUp`、`translationMode` |
+| `set_target_heading(property, value)` | `heading`、`pitch`、`pid-pitch`、`pid-roll` |
+| `lock_nav_sphere(indicator)` | `None`、`Prograde`、`Retrograde`、`Target`、`BurnNode`、`Current`；用 `Vector` 时还要再传一个方向 |
+| `set_time_mode(mode)` | `Normal`、`Paused`、`SlowMotion`、`FastForward`、`TimeWarp1`–`TimeWarp10` |
+
+### 编辑器支持
+
+`pyvizzy` 自带 `py.typed` 和 `_game.pyi`。Pylance 或 Pyright 会补全 `game.` 下的属性和 `log`、`set_input` 这类内置函数，并在 hover 时显示 docstring。`game.read(` 会给出三个重载，分别对应三种输入个数。
+
+`Literal` 参数不会触发自动补全，所以在 `game.read("` 之后不会弹出候选，名字要查 `queries.py`。写错名字仍会在编译期失败，报出带位置的信息：
+
+```console
+pyvizzy: error: source.py:5:9: unknown game query 'Nav.Bogus'
+```
+
+参数个数、`game.<attribute>`、上表中的字符串参数，以及保留函数名的封闭集合，都按同样方式检查。
+
 ## 在 Windows 上用 VS Code 构建
 
 打开项目文件夹，保存当前活动的 Python 文件，然后按 `Ctrl+Shift+B`。该任务会运行 `python -m pyvizzy build <active-file>`。`pyvizzy.json` 里的绑定用来指定 craft，并把每个源文件映射到一个部件 ID。配置里的路径都相对于项目文件。
