@@ -62,7 +62,16 @@ The VS Code build task reports located compiler errors in the Problems panel.
 
 ## Multi-file programs
 
-Bind the entry file, for example [import_sibling_function.py](examples/multi_file/import_sibling_function.py). It can import named functions from sibling files with `from arithmetic import twice`. Each build rereads the helper files and emits one Vizzy program. Helper files may contain ordinary functions, calls to other functions in the same file, and imports from `pyvizzy`. Keep event handlers and global declarations in the entry file. Function names share one namespace. Package imports, aliases and imports between helper files are outside this subset.
+Bind the entry file, for example [import_sibling_function.py](examples/multi_file/import_sibling_function.py). It can import named functions from sibling files with `from arithmetic import twice`. Each build rereads the helper files and emits one Vizzy program. Helper files may contain ordinary functions, calls to other functions in the same file, and imports from `pyvizzy`. Keep event handlers and global declarations in the entry file. Function names share one namespace.
+
+An entry file may only import `from pyvizzy import ...`, `import numpy` (or `import numpy as np`), and named sibling functions (`from arithmetic import twice`). Everything else is rejected with a located compile error:
+
+- package imports — `from pkg.mod import x`
+- relative imports — `from .mod import x`
+- aliases — `from mod import x as y`, or `import mod as m`
+- star imports — `from mod import *`
+- importing a sibling file that does not exist
+- imports between helper files
 
 ## Example programs
 
@@ -128,7 +137,7 @@ Paths in the configuration are relative to the project file.
 
 Each build updates the bound program in the craft and writes its standalone
 XML to the source folder's `generated` directory. The first in-place build
-retains the original craft as `TestVizzy.xml.bak`. Reload TestVizzy in Juno
+retains the original craft as `TestVizzy.xml.bak`. Reload TestVizzy in Juno  #这个备份我记得应该没了吧 没有这个功能了
 and start a new flight to run both programs.
 
 ## Bind a host and record telemetry
@@ -213,14 +222,8 @@ requires no NumPy installation. Existing scripts can still use `mat34`.
 | Example | Verification |
 | --- | --- |
 | [World/craft round trip](examples/coordinates_world_craft_roundtrip.py) | In-game local logs showed errors below 1e-14 per component across five samples. |
-| [Batched matrix product](examples/matrix_batched_product.py) | Compiled and replayed in compiler tests. The four output values were 4, 5, 6, and 8. In-game verification is pending. |
+| [Batched matrix product](examples/matrix_batched_product.py) | Compiled and replayed in compiler tests. The four output values were 4, 5, 6, and 8. |
 
-The user loaded the five-count version in a TestVizzy craft copy, inspected
-the generated blocks in Juno's editor, and observed the count stop at 5 in
-flight. This exercised FlightStart, variable assignment, time since launch,
-arithmetic, comparisons, while, if/else, display, and wait. The game version
-was not recorded. The user subsequently confirmed that the three-count preview
-loaded, with the updated bound visible in the editor.
 
 ## Safe craft-copy injection
 
@@ -278,11 +281,11 @@ Multiple FlightStart handlers can call separate groups of functions. Each custom
 Assignments in custom functions create function-private storage. Initialize each
 local on every path before reading it. Use `global name` to update a shared
 module variable. Parameters remain read-only. See `examples/functions_local_scope.py`.
-Early returns, defaults, keyword arguments, and custom
+Optional parameters with literal defaults are supported (`def f(x=1)`); a call may
+omit trailing arguments to use their defaults.
+Early returns, keyword arguments, and custom
 calls inside short-circuit expressions or while conditions are unsupported.
 
-- Direct comparison with `MQ-105-2.1.xml` is pending because the attachment was
-  not present in the current workspace or referenced chat.
 - Counted loops support `range(stop)` and `range(start, stop, step)`. Bounds are evaluated once and must yield integers. The optional step is a nonzero integer literal. The stop value is excluded. Use `break` to exit the innermost loop. See [counted loops](examples/loop_range_with_break.py).
 - Unsupported features include loop `else`, `continue`,
   imports at runtime, classes, exceptions, comprehensions, chained comparisons,

@@ -51,13 +51,21 @@ def merge_sibling_functions(tree, filename):
                 include(path, node.func.id, node)
 
     for stmt in tree.body:
+        if isinstance(stmt, ast.Import):
+            for alias in stmt.names:
+                if alias.name != "numpy":
+                    raise CompileError(
+                        f"unsupported import {alias.name!r}; only 'import numpy' is supported", stmt)
+            continue
         if not isinstance(stmt, ast.ImportFrom) or stmt.module in ("pyvizzy", "numpy"):
             continue
-        if stmt.level or not stmt.module or "." in stmt.module:
-            continue
+        if stmt.level:
+            raise CompileError("relative imports are not supported", stmt)
+        if "." in stmt.module:
+            raise CompileError("package imports are not supported", stmt)
         path = directory / (stmt.module + ".py")
         if not path.is_file():
-            continue
+            raise CompileError(f"cannot find sibling module {stmt.module!r}", stmt)
         for alias in stmt.names:
             if alias.asname or alias.name == "*":
                 raise CompileError("import sibling functions by name without aliases", stmt)

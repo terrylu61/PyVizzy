@@ -2,6 +2,7 @@ import unittest
 
 from pyvizzy.compiler import compile_source
 from pyvizzy.errors import CompileError
+from tests.test_score_round import replay
 
 
 class FunctionTests(unittest.TestCase):
@@ -61,3 +62,32 @@ def main():
         ]:
             with self.subTest(definition=definition, call=call), self.assertRaises(CompileError):
                 compile_source(definition + "\n@FlightStart\ndef main():\n " + call)
+
+    def test_default_arguments(self):
+        source = """\
+def scale(x, k=10):
+    return x * k
+
+def sign(x=-1):
+    return x
+
+def greet(name="ship"):
+    log(name)
+
+@FlightStart
+def main():
+    log(scale(2))
+    log(scale(2, 3))
+    log(sign())
+    log(sign(5))
+    greet()
+    greet("home")
+"""
+        output, _ = replay(compile_source(source).program)
+        self.assertEqual(output, [20, 6, -1, 5, "ship", "home"])
+
+    def test_default_argument_errors(self):
+        with self.assertRaisesRegex(CompileError, "2 arguments"):
+            compile_source("def f(x, y=1):\n return x\n@FlightStart\ndef main():\n log(f())\n")
+        with self.assertRaisesRegex(CompileError, "literals"):
+            compile_source("def f(x=1+2):\n return x\n@FlightStart\ndef main():\n log(f())\n")

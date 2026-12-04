@@ -18,8 +18,15 @@ class FunctionLowering:
         graph = {}
         for name, fn in functions.items():
             args = fn.args
-            if args.defaults or args.vararg or args.kwarg or args.kwonlyargs or args.posonlyargs:
+            if args.vararg or args.kwarg or args.kwonlyargs or args.posonlyargs:
                 raise CompileError("custom instructions require plain positional parameters", fn)
+            for default in args.defaults:
+                try:
+                    value = ast.literal_eval(default)
+                except (ValueError, TypeError) as exc:
+                    raise CompileError("default values must be literals", default) from exc
+                if not isinstance(value, (bool, int, float, str)):
+                    raise CompileError("default values must be literals", default)
             graph[name] = {n.func.id for n in ast.walk(fn) if self.custom(n)}
         done = set()
 
@@ -134,17 +141,22 @@ class FunctionLowering:
         if isinstance(node, ast.Call):
             if node.keywords:
                 raise CompileError("keyword arguments are unsupported", node)
-            out.args = self.operands(node.args, before)
             if self.custom(node):
                 fn = self.functions[node.func.id]
-                if len(node.args) != len(fn.args.args):
-                    raise CompileError(f"{fn.name} expects {len(fn.args.args)} arguments", node)
+                required = len(fn.args.args) - len(fn.args.defaults)
+                if not (required <= len(node.args) <= len(fn.args.args)):
+                    raise CompileError(
+                        f"{fn.name} expects {len(fn.args.args)} arguments ({required} required)", node)
+                missing = len(fn.args.args) - len(node.args)
+                defaults = fn.args.defaults[-missing:] if missing else []
+                out.args = self.operands([*node.args, *defaults], before)
                 before.append(ast.copy_location(ast.Expr(value=out), node))
                 if discard:
                     return None
                 if not self.returns(fn):
                     raise CompileError(f"{fn.name} has no return value", node)
                 return ast.copy_location(ast.Name(id=self.slot), node)
+            out.args = self.operands(node.args, before)
         elif isinstance(node, ast.BinOp):
             out.left, out.right = self.operands([node.left, node.right], before)
         elif isinstance(node, ast.Compare) and len(node.ops) == 1:
