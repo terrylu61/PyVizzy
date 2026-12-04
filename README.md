@@ -1,2 +1,301 @@
 # PyVizzy
 
+See the [Vizzy operation samples](docs/vizzy-operations.md) for native
+instruction styles, selector values, and ordered inputs captured from TestVizzy-info.xml.
+
+PyVizzy v0.1 is a dependency-free prototype compiler from a deliberately small
+Python subset to Juno: New Origins Vizzy XML. It is designed for editing source
+in VS Code and compiling from a terminal. It does **not** execute Python in the
+game.
+
+The prototype emits the native `Program` shape (`Variables`, one or more
+`Instructions` threads, and `Expressions`), deterministic block IDs, and UTF-8
+with BOM. Its XML spellings were checked against public Juno craft and standalone
+program samples.
+
+## Required game mods
+
+If you Compiling Python, binding a program to a craft, and running the standard
+Vizzy examples (including Local Log and matrix operations) require **no game mods**.
+
+To fly a craft whose program calls `telemetry_start()` or `telemetry(...)`,
+install and enable both mods in Juno before starting the flight:
+
+1. [Juno Harmony](https://www.simplerockets.com/Mods/View/234638/Juno-Harmony) is the required dependency for the socket mod.
+2. [Sockets service for Vizzy](https://www.simplerockets.com/Mods/View/298478/Sockets-service-for-Vizzy) provides the in-game socket blocks used to send samples to the PyVizzy CSV recorder.
+
+## Supported Python subset
+
+Numeric expressions support `game.exp(x)` and two-argument `max(a, b)`, including in function returns.
+
+- Module-level number, string, and boolean variable declarations
+- `@FlightStart`, `@FlightStart()`, or `@event("FlightStart")`
+- Simple assignment and `+=`, `-=`, `*=`, `/=`, `%=`, `**=`
+- Arithmetic: `+`, `-`, `*`, `/`, `%`, `**`, and unary minus
+- Comparisons: `==`, `!=`, `<`, `<=`, `>`, `>=`
+- Boolean `and`, `or`, and `not`
+- `if` / `else`, `while`, counted loops with `range`, list traversal, and `break`
+- Fixed-shape arrays with NumPy-style indexing, transpose, and matrix multiplication
+- `wait(seconds)` and `log(value)`. New examples use the current part's Vizzy Local Log. Older scripts may still use `display(value[, duration])`.
+- `time()` as an alias for time since launch
+- Selected read-only game properties
+
+Game properties in v0.1 are:
+
+| Python | Vizzy property |
+| --- | --- |
+| `game.time_since_launch` | `Time.TimeSinceLaunch` |
+| `game.total_time` | `Time.TotalTime` |
+| `game.frame_delta_time` | `Time.FrameDeltaTime` |
+| `game.altitude_agl` / `game.altitude_asl` | `Altitude.AGL` / `Altitude.ASL` |
+| `game.surface_velocity` / `game.orbit_velocity` | velocity properties |
+| `game.vertical_velocity` | `Vel.VerticalSurfaceVelocity` |
+| `game.mass` | `Performance.Mass` |
+| `game.throttle` | `Input.Throttle` |
+| `game.planet` | `Orbit.Planet` |
+
+Assignments in an event handler can introduce private variables, such as
+`height = game.altitude_agl`. Two handlers can use the same temporary name
+independently. Declare shared state such as `airborne = False` at module level.
+Assign private variables before reading them on every path through the handler.
+The VS Code build task reports located compiler errors in the Problems panel.
+
+## Multi-file programs
+
+Bind the entry file, for example [import_sibling_function.py](examples/multi_file/import_sibling_function.py). It can import named functions from sibling files with `from arithmetic import twice`. Each build rereads the helper files and emits one Vizzy program. Helper files may contain ordinary functions, calls to other functions in the same file, and imports from `pyvizzy`. Keep event handlers and global declarations in the entry file. Function names share one namespace. Package imports, aliases and imports between helper files are outside this subset.
+
+## Example programs
+
+| Start with | What to look for |
+| --- | --- |
+| [Counter](examples/loop_while_counter.py) | An event-local variable, a loop, and three local log entries |
+| [Functions](examples/functions_nested_calls.py) | A function returning a value and an instruction logging the sum |
+| [Multiple files](examples/multi_file/import_sibling_function.py) | A helper imported into the entry file |
+| [Rolling altitude](examples/list_rolling_mean_altitude.py) | A list of recent samples |
+| [Matrix rotation](examples/matrix_rotate_vector.py) | A quarter turn applied to a vector |
+| [Batched matrix multiplication](examples/matrix_batched_product.py) | Apply two 2×4 matrices to the same four-component vector |
+| [Telemetry](examples/telemetry_record_altitude.py) | Named samples sent to the CSV recorder |
+| [Activation groups](examples/event_wait_for_activation_group.py) | Wait for AG1 before logging |
+| [Timed wait](examples/timing_wait_then_log.py) | Wait eight seconds before logging |
+| [Counted loop](examples/loop_range_with_break.py) | Leave a range loop early |
+| [Boolean variables](examples/variables_boolean_initial_values.py) | Read true and false initial values |
+| [Local variables](examples/functions_local_scope.py) | Keep function-local values separate across calls |
+| [List traversal](examples/list_mean_altitude.py) | Compute mean altitude from a list |
+| [Text comparison](examples/strings_compare_target_name.py) | Compare text and check whether the target name is empty |
+| [Variable rotation](examples/matrix_rotate_by_variable_angle.py) | Rotate a vector through several angles |
+| [Matrix return value](examples/matrix_return_from_function.py) | Return independent matrices from function calls |
+| [Transform function](examples/matrix_vector_function_args.py) | Pass a matrix and vector to a function |
+| [Craft and part axes](examples/coordinates_compare_craft_and_part_axes.py) | Compare craft-frame and part-frame coordinates |
+| [Coordinate round trip](examples/coordinates_world_craft_roundtrip.py) | Transform a direction to craft coordinates and back |
+
+## Quick start
+
+Use `game.read("Nav.CraftHeading")` for a measured property, or pass block
+inputs in native order: `game.read("Part.Mass", 0)`,
+`game.read("Part.LocalToPci", 0, game.vector(1, 0, 0))`, or
+`game.read("Planet.radius", game.read("Orbit.Planet"))`.
+`game.read("ActivationGroup", 1)` reads an activation group.
+The complete case-sensitive names and argument counts from TestVizzy-info.xml
+are in `pyvizzy/queries.py`. Native game vectors are distinct from the
+compiler's fixed-size NumPy arrays.
+
+Python 3.9 or newer is sufficient; the compiler has no runtime dependencies.
+
+```console
+python -m pyvizzy compile examples/loop_while_counter.py -o examples/generated/loop_while_counter.xml
+```
+
+The example writes 1, 2, and 3 to the local log at one-second intervals.
+
+To install an editable command locally:
+
+```console
+python -m pip install -e .
+pyvizzy compile examples/loop_while_counter.py -o counter.xml
+```
+
+## Build from VS Code on Windows
+
+Open the project folder, save the active Python file, and press `Ctrl+Shift+B`.
+The task runs `python -m pyvizzy build <active-file>`. Bindings in
+`pyvizzy.json` select the craft and map each source path to one part ID.
+Paths in the configuration are relative to the project file.
+
+| Active file | TestVizzy host | Expected behavior on flight start |
+| --- | --- | --- |
+| `examples/loop_while_counter.py` | 0, command disc | Count to three |
+| `examples/timing_wait_then_log.py` | 1, command chip | Log `Timer complete` after eight seconds |
+
+Each build updates the bound program in the craft and writes its standalone
+XML to the source folder's `generated` directory. The first in-place build
+retains the original craft as `TestVizzy.xml.bak`. Reload TestVizzy in Juno
+and start a new flight to run both programs.
+
+## Bind a host and record telemetry
+
+In VS Code, choose **Terminal → Run Task → PyVizzy: Open Bindings**. The task uses the python command on PATH and opens the workspace project. From a terminal, run `python -m pyvizzy bindings` in the project folder. Select the craft
+XML, the Python source, and the target part. The host list includes parts with
+an existing flight program and command pods. Selecting a command pod without
+a program lets PyVizzy create one when it writes the craft.
+
+1. Enable both [required telemetry mods](#required-game-mods). In your script,
+   call `telemetry_start()` once, then call `telemetry(...)` for each sample.
+   Use the same named numeric fields in the same order throughout the flight.
+   See [the working example](examples/telemetry_record_altitude.py).
+2. Click **保存并写入 craft** (save and write to craft). When the compiled
+   program sends telemetry, the binding window starts a recorder automatically.
+   Keep the window open, reload the saved craft in the game, and start the flight.
+3. The status changes from **等待游戏遥测** to **正在记录** when data reaches
+   the CSV. Click **停止遥测** to stop. Closing the binding window also stops
+   its recorder.
+
+Automatic recordings go in the `telemetry/` folder beside `pyvizzy.json`.
+For example, `telemetry/L1_20261201_143052_123456.csv` contains the craft
+name and the recorder's local start date and time, including six microsecond
+digits. Earlier recordings stay in their original locations.
+
+For a VS Code task or CLI build, start the recorder separately. The following
+command waits for the game to open the local telemetry port (10809), then
+writes to the filename you chose. Use a new filename for each recording.
+Press Ctrl+C to stop.
+
+```powershell
+python -m pyvizzy record --wait -o yz9_flight04.csv
+```
+
+## Multidimensional arrays
+
+Inside a FlightStart handler, `v = np.array(game.read("Nav.North"))`
+samples a native game vector once and extracts its three components.
+Use a vector-valued expression here. For 3×3 matrices use `Rt = R.T`
+or `world = R.T @ local`. Transpose reverses a frame transform when the
+axes form an orthonormal basis. See `examples/coordinates_world_craft_roundtrip.py`.
+
+For larger arrays, write ordinary nested literals with `np.array`. PyVizzy
+infers a fixed shape from nonempty rectangular lists or tuples. Array cells
+are stored in row-major order. Read a scalar with constant indices such as
+`A[3, 0]` or `B[1, 0, 2]`. Negative indices count from the end of each axis.
+Assign a product with `C = A @ B`. The final two axes are matrix dimensions;
+leading batch axes broadcast when equal or singleton. Vector operands support
+dot products and matrix-vector products. Transpose (`A.T`) reverses the axes.
+Use a fresh destination when the result shape changes. Dynamic shapes, slices,
+and empty dimensions are outside this subset.
+
+For example, the leading dimension in `matrices` selects one of two 2×4
+matrices. Multiplication by a four-component vector produces a 2×2 array.
+
+```python
+import numpy as np
+from pyvizzy import FlightStart, log
+
+matrices = np.array([[[1, 0, 0, 1], [0, 1, 0, 1]],
+                     [[2, 0, 0, 0], [0, 2, 0, 0]]])
+point = np.array([3, 4, 5, 1])
+
+@FlightStart
+def main():
+    projected = matrices @ point
+    log(projected[0, 0])  # 4
+    log(projected[1, 1])  # 8
+```
+
+Compile the complete example from the project folder:
+
+```console
+python -m pyvizzy compile examples/matrix_batched_product.py -o examples/generated/matrix_batched_product.xml
+```
+
+The compiler expands these operations into scalar Vizzy blocks. The game
+requires no NumPy installation. Existing scripts can still use `mat34`.
+
+## Game compatibility record
+
+| Example | Verification |
+| --- | --- |
+| [World/craft round trip](examples/coordinates_world_craft_roundtrip.py) | In-game local logs showed errors below 1e-14 per component across five samples. |
+| [Batched matrix product](examples/matrix_batched_product.py) | Compiled and replayed in compiler tests. The four output values were 4, 5, 6, and 8. In-game verification is pending. |
+
+The user loaded the five-count version in a TestVizzy craft copy, inspected
+the generated blocks in Juno's editor, and observed the count stop at 5 in
+flight. This exercised FlightStart, variable assignment, time since launch,
+arithmetic, comparisons, while, if/else, display, and wait. The game version
+was not recorded. The user subsequently confirmed that the three-count preview
+loaded, with the updated bound visible in the editor.
+
+## Safe craft-copy injection
+
+To build a separate craft copy instead, specify a distinct output path:
+
+```console
+python -m pyvizzy compile examples/loop_while_counter.py -o counter.xml \
+  --inject path/to/original-craft.xml \
+  --craft-output path/to/counter-demo-copy.xml
+```
+
+The source craft is parsed read-only and is never overwritten. If a craft has
+multiple `FlightProgram` parts, select one with `--part-id ID`. The existing
+`FlightProgram` wrapper and its settings are preserved; only its child
+`Program` is replaced in the copy.
+
+## Generated XML excerpt
+
+The counter example produces blocks in this native form (IDs abbreviated):
+
+```xml
+<Program name="counter">
+  <Variables>
+    <Variable name="counter" number="0" />
+  </Variables>
+  <Instructions>
+    <Event id="0" style="flight-start" event="FlightStart" pos="-10,-20" />
+    <While id="..." style="while">
+      <Comparison op="l" style="op-lt">...</Comparison>
+      <Instructions>...</Instructions>
+    </While>
+  </Instructions>
+  <Expressions />
+</Program>
+```
+
+Run the full test suite with:
+
+```console
+python -m unittest discover -v
+```
+
+## v0.1 limitations
+
+Plain Python functions compile to Vizzy Custom Instructions. Positional
+parameters are read-only local references. A final `return expression`
+writes to a generated per-program result variable. The compiler saves
+intermediate values when a later call could overwrite them.
+See `examples/functions_nested_calls.py` for nested calls expected to log 7.
+Compile it with `python -m pyvizzy compile examples/functions_nested_calls.py -o examples/generated/functions_nested_calls.xml`.
+This mapping follows the two-parameter custom instruction in TestVizzy.
+In-game execution of the generated function demo is pending.
+
+Multiple FlightStart handlers can call separate groups of functions. Each custom function must belong to at most one handler’s call graph, and calls must be acyclic.
+Assignments in custom functions create function-private storage. Initialize each
+local on every path before reading it. Use `global name` to update a shared
+module variable. Parameters remain read-only. See `examples/functions_local_scope.py`.
+Early returns, defaults, keyword arguments, and custom
+calls inside short-circuit expressions or while conditions are unsupported.
+
+- Direct comparison with `MQ-105-2.1.xml` is pending because the attachment was
+  not present in the current workspace or referenced chat.
+- Counted loops support `range(stop)` and `range(start, stop, step)`. Bounds are evaluated once and must yield integers. The optional step is a nonzero integer literal. The stop value is excluded. Use `break` to exit the innermost loop. See [counted loops](examples/loop_range_with_break.py).
+- Unsupported features include loop `else`, `continue`,
+  imports at runtime, classes, exceptions, comprehensions, chained comparisons,
+  or Python libraries.
+- Event-local variables must be assigned on every path before use.
+- `FlightStart` is the supported event. Control instructions include `set_input`, `activate_group`, and `activate_stage`.
+- XML structural tests cannot prove editor or runtime compatibility. Final
+  verification requires importing the generated XML into the target Juno
+  version and inspecting/running the blocks in game.
+
+## Development and licensing
+
+The implementation uses only Python's standard library and does not copy code
+from third-party Vizzy projects. It is released under the MIT License. No
+repository has been created or published by this project setup.
+
