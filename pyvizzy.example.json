@@ -1,0 +1,6 @@
+{
+  "craft": "C:/path/to/your/craft.xml",
+  "hosts": {
+    "examples/feature_coverage.py": "0"
+  }
+}

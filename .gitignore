@@ -1,0 +1,27 @@
+# Byte-compiled files and caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+
+# Build artifacts and generated output
+build/
+dist/
+examples/generated/
+recovery/generated/
+
+# Local machine-specific config (contains absolute craft paths)
+pyvizzy.json
+pyvizzy-hover.json
+
+# Bundled third-party binaries (reinstall with pip)
+.pylibs/
+
+# Flight telemetry recordings (private)
+telemetry/
+
+# Personal flight scripts (not part of the PyVizzy compiler)
+recovery/
+ballistic_prediction/
+trajectory_animation.py

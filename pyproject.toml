@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyvizzy"
+version = "0.1.0"
+description = "A small Python-subset to Vizzy XML compiler prototype"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {file = "LICENSE"}
+authors = [{name = "PyVizzy contributors"}]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+]
+dependencies = []
+
+[project.scripts]
+pyvizzy = "pyvizzy.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pyvizzy*"]
+
+
+[tool.setuptools.package-data]
+pyvizzy = ["*.pyi", "py.typed"]
