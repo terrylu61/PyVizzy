@@ -197,16 +197,22 @@ XML, the Python source, and the target part. The host list includes parts with
 an existing flight program and command pods. Selecting a command pod without
 a program lets PyVizzy create one when it writes the craft.
 
+The window speaks English or Chinese. On Windows, `PyVizzy-Bindings.cmd` opens
+the English window and `PyVizzy-Bindings.zh-cn.cmd` the Chinese one; from a
+terminal, add `--lang en` or `--lang zh`. Without `--lang` the window follows
+the system language.
+
 1. Enable both [required telemetry mods](#required-game-mods). In your script,
    call `telemetry_start()` once, then call `telemetry(...)` for each sample.
    Use the same named numeric fields in the same order throughout the flight.
    See [the working example](examples/telemetry_record_altitude.py).
-2. Click **保存并写入 craft** (save and write to craft). When the compiled
-   program sends telemetry, the binding window starts a recorder automatically.
-   Keep the window open, reload the saved craft in the game, and start the flight.
-3. The status changes from **等待游戏遥测** to **正在记录** when data reaches
-   the CSV. Click **停止遥测** to stop. Closing the binding window also stops
-   its recorder.
+2. Click **Save and write to craft** (**保存并写入 craft** in the Chinese
+   window). When the compiled program sends telemetry, the binding window
+   starts a recorder automatically. Keep the window open, reload the saved
+   craft in the game, and start the flight.
+3. The status changes from **Waiting for game telemetry** to **Recording** when
+   data reaches the CSV. Click **Stop telemetry** to stop. Closing the binding
+   window also stops its recorder.
 
 Automatic recordings go in the `telemetry/` folder beside `pyvizzy.json`.
 For example, `telemetry/L1_20261201_143052_123456.csv` contains the craft

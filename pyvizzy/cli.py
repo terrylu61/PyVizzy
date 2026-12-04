@@ -19,6 +19,8 @@ def parser() -> argparse.ArgumentParser:
     recorder.add_argument("--wait", action="store_true", help="wait for the game to open the telemetry port")
     gui = sub.add_parser("bindings", help="open the host binding editor")
     gui.add_argument("--project", type=Path, default=Path("pyvizzy.json"))
+    gui.add_argument("--lang", choices=("auto", "en", "zh"), default="auto",
+                     help="window language; auto follows the system")
     build = sub.add_parser("build", help="compile the active source for its configured host")
     build.add_argument("source", type=Path)
     build.add_argument("--project", type=Path, default=Path("pyvizzy.json"))
@@ -49,7 +51,7 @@ def main(argv=None) -> int:
             return 0
         if args.command == "bindings":
             from .bindings import run
-            run(args.project)
+            run(args.project, args.lang)
             return 0
         if args.command == "build":
             project = args.project.resolve()

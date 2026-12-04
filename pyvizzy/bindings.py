@@ -12,12 +12,14 @@ from tkinter import filedialog, messagebox, ttk
 
 
 from .craft import bindable_parts
+from .ui_text import strings
 
 
-def run(project):
+def run(project, language="auto"):
+    s = strings(language)
     project = project.resolve()
     root = tk.Tk()
-    root.title("PyVizzy · 主机绑定")
+    root.title(s["window_title"])
     frame = ttk.Frame(root, padding=20)
     frame.pack(fill="both", expand=True)
     frame.columnconfigure(1, weight=1)
@@ -37,7 +39,7 @@ def run(project):
             worker.terminate()
             worker.wait()
         worker = None
-        recording.set("记录器已停止")
+        recording.set(s["recorder_stopped"])
         stop_button.configure(state="disabled")
 
     def monitor(process, output):
@@ -46,10 +48,10 @@ def run(project):
         code = process.poll()
         if code is None:
             active = output.exists() and output.stat().st_size > 0
-            recording.set(("正在记录：" if active else "等待游戏遥测：") + output.name)
+            recording.set((s["recorder_active"] if active else s["recorder_waiting"]) + output.name)
             root.after(500, monitor, process, output)
         else:
-            recording.set(("记录结束：" if code == 0 else "记录器异常退出：") + output.name)
+            recording.set((s["recorder_done"] if code == 0 else s["recorder_failed"]) + output.name)
             stop_button.configure(state="disabled")
 
     def start_recording(craft_path):
@@ -83,7 +85,7 @@ def run(project):
                 labels[label] = pid
             host_box.configure(values=list(labels))
             match_source()
-            status.set("请选择源文件和目标主机" if labels else "这个 craft 没有程序主机")
+            status.set(s["status_pick"] if labels else s["status_no_hosts"])
         except (OSError, ET.ParseError, KeyError) as exc:
             status.set(str(exc))
 
@@ -99,7 +101,8 @@ def run(project):
 
     def browse(is_craft):
         path = filedialog.askopenfilename(initialdir=str(Path(craft.get()).parent if is_craft else project.parent),
-                                          filetypes=[("Craft XML", "*.xml") if is_craft else ("Python", "*.py")])
+                                          filetypes=[(s["filetype_craft"], "*.xml") if is_craft
+                                                     else (s["filetype_python"], "*.py")])
         if path:
             (craft if is_craft else source).set(path)
             if is_craft:
@@ -111,20 +114,21 @@ def run(project):
         try:
             path = (project.parent / source.get()).resolve(strict=True)
             if not path.is_file() or path.suffix.lower() != ".py" or target.get() not in labels:
-                raise ValueError("请选择 Python 文件和主机")
+                raise ValueError(s["error_pick"])
             pid = labels[target.get()]
             if pid not in [p.get("id") for p in bindable_parts(ET.parse(craft.get()))]:
-                raise ValueError("主机已变更，请重新选择 craft")
+                raise ValueError(s["error_host_changed"])
             previous = config["hosts"]
             changed = Path(craft.get()).resolve() != (project.parent / Path(config["craft"]).expanduser()).resolve()
-            if changed and not messagebox.askyesno("切换 craft", "切换后将清空旧 craft 的绑定，继续吗？"):
+            if changed and not messagebox.askyesno(s["switch_title"], s["switch_text"]):
                 return
             hosts = {} if changed else dict(previous)
             for key, value in list(hosts.items()):
                 if (project.parent / key).resolve() == path:
                     del hosts[key]
                 elif value == pid:
-                    if not messagebox.askyesno("替换绑定", f"主机 {pid} 当前绑定 {key}，改绑到 {path.name} 吗？"):
+                    if not messagebox.askyesno(s["replace_title"],
+                                               s["replace_text"].format(pid=pid, key=key, name=path.name)):
                         return
                     del hosts[key]
             try:
@@ -134,14 +138,14 @@ def run(project):
             hosts[key] = pid
             updated = dict(config, craft=craft.get() if changed else config["craft"], hosts=hosts)
             if json.loads(project.read_text(encoding="utf-8-sig")) != config:
-                raise ValueError("配置已在外部更改，请重新打开窗口")
+                raise ValueError(s["error_config_changed"])
             with NamedTemporaryFile(mode="w", encoding="utf-8", dir=project.parent, delete=False) as tmp:
                 json.dump(updated, tmp, ensure_ascii=False, indent=2)
             Path(tmp.name).replace(project)
             config.update(updated)
             files.configure(values=list(hosts))
             source.set(key)
-            status.set(f"已绑定 {path.name} → 主机 {pid}")
+            status.set(s["status_bound"].format(name=path.name, pid=pid))
             if build:
                 result = subprocess.run(
                     [sys.executable, "-X", "utf8", "-m", "pyvizzy", "build", str(path),
@@ -151,15 +155,15 @@ def run(project):
                 )
                 if result.returncode:
                     raise ValueError((result.stderr or result.stdout).strip())
-                status.set(f"已将 {path.name} 写入 {Path(craft.get()).name} · 主机 {pid}")
+                status.set(s["status_written"].format(name=path.name, craft=Path(craft.get()).name, pid=pid))
                 compiled = path.parent / "generated" / path.with_suffix(".xml").name
                 if ET.parse(compiled).find(".//SentSockets") is not None:
                     start_recording(Path(craft.get()).resolve())
         except (OSError, ValueError, ET.ParseError) as exc:
-            messagebox.showerror("操作失败", str(exc))
+            messagebox.showerror(s["error_title"], str(exc))
 
-    ttk.Label(frame, text="程序主机绑定", font=("Segoe UI", 18)).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 14))
-    for row, title in enumerate(["Craft", "Python 文件", "目标主机"], 1):
+    ttk.Label(frame, text=s["heading"], font=("Segoe UI", 18)).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 14))
+    for row, title in enumerate([s["label_craft"], s["label_source"], s["label_host"]], 1):
         ttk.Label(frame, text=title).grid(row=row, column=0, sticky="w", padx=(0, 12))
     ttk.Entry(frame, textvariable=craft, state="readonly").grid(row=1, column=1, sticky="ew")
     files = ttk.Combobox(frame, textvariable=source, values=list(config["hosts"]), state="readonly")
@@ -168,13 +172,13 @@ def run(project):
     host_box = ttk.Combobox(frame, textvariable=target, state="readonly")
     host_box.grid(row=3, column=1, sticky="ew")
     for row, flag in [(1, True), (2, False)]:
-        ttk.Button(frame, text="浏览…", command=lambda f=flag: browse(f)).grid(row=row, column=2, padx=8)
+        ttk.Button(frame, text=s["browse"], command=lambda f=flag: browse(f)).grid(row=row, column=2, padx=8)
     buttons = ttk.Frame(frame)
     buttons.grid(row=4, column=1, sticky="w", pady=14)
-    ttk.Button(buttons, text="保存绑定", command=save).pack(side="left")
-    ttk.Button(buttons, text="保存并写入 craft", command=lambda: save(True)).pack(side="left", padx=8)
+    ttk.Button(buttons, text=s["save"], command=save).pack(side="left")
+    ttk.Button(buttons, text=s["save_build"], command=lambda: save(True)).pack(side="left", padx=8)
     ttk.Label(frame, textvariable=status).grid(row=5, column=0, columnspan=3, sticky="w")
-    stop_button = ttk.Button(buttons, text="停止遥测", command=stop_recording, state="disabled")
+    stop_button = ttk.Button(buttons, text=s["stop"], command=stop_recording, state="disabled")
     stop_button.pack(side="left")
     ttk.Label(frame, textvariable=recording).grid(row=6, column=0, columnspan=3, sticky="w")
     def close():

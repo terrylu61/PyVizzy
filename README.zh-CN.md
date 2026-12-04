@@ -158,6 +158,8 @@ pyvizzy: error: source.py:5:9: unknown game query 'Nav.Bogus'
 
 在 VS Code 里选择 **Terminal → Run Task → PyVizzy: Open Bindings**。该任务使用 PATH 上的 python 命令，并打开工作区项目。也可以在终端里进入项目文件夹运行 `python -m pyvizzy bindings`。依次选择 craft 的 XML、Python 源文件和目标部件。宿主列表里包含已有飞行程序的部件，以及指令舱。选中一个还没有程序的指令舱时，PyVizzy 会在写入 craft 时替它创建一个。
 
+窗口有英文和中文两种。Windows 下双击 `PyVizzy-Bindings.cmd` 打开英文窗口，双击 `PyVizzy-Bindings.zh-cn.cmd` 打开中文窗口；在终端里用 `--lang en` 或 `--lang zh` 指定。不带 `--lang` 时跟随系统语言。
+
 1. 启用那两个[必需的遥测 mod](#必须安装的游戏-mod)。脚本里调用一次 `telemetry_start()`，然后每个采样调用一次 `telemetry(...)`。整个飞行过程中要保持具名数值字段的名称和顺序一致。参见[可用的示例](examples/telemetry_record_altitude.py)。
 2. 点击 **保存并写入 craft**。当编译出的程序会发送遥测时，绑定窗口会自动启动录制器。保持窗口打开，在游戏里重新加载已保存的 craft，然后开始飞行。
 3. 数据到达 CSV 后，状态会从 **等待游戏遥测** 变为 **正在记录**。点击 **停止遥测** 即可停止。关闭绑定窗口同样会停止它的录制器。
