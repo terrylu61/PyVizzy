@@ -1,5 +1,7 @@
 # PyVizzy
 
+English | [简体中文](README.zh-CN.md)
+
 See the [Vizzy operation samples](docs/vizzy-operations.md) for native
 instruction styles, selector values, and ordered inputs captured from TestVizzy-info.xml.
 
