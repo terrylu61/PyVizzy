@@ -10,4 +10,4 @@ p = np.array([2, 1, 0])
 @FlightStart
 def main():
     rotated = R @ p
-    log(rotated[0])
+    log(rotated)

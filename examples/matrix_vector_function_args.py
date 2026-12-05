@@ -28,6 +28,6 @@ def main():
     second = transform(rotated, world_direction)
 
     # 将变换结果以 vec（可视化/日志中的向量对象）形式输出到日志
-    log(vec(first[0], first[1], first[2]))          # 原始方向 (2, 1, 0)
-    log(vec(second[0], second[1], second[2]))       # 旋转 90° 后的方向 (-1, 2, 0)
-    log(vec(world_direction[0], world_direction[1], world_direction[2]))  # 原始方向，用于对照
+    log(first)          # 原始方向 (2, 1, 0)
+    log(second)       # 旋转 90° 后的方向 (-1, 2, 0)
+    log(world_direction)  # 原始方向，用于对照

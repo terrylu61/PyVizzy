@@ -13,6 +13,4 @@ def main():
         R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
         rotated = R @ p
         log(angle)
-        log(rotated[0])
-        log(rotated[1])
-        log(rotated[2])
+        log(rotated)

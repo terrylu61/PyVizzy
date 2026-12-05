@@ -151,10 +151,13 @@ def lower_affine(tree):
                 and value.func.attr == "array" and isinstance(value.func.value, ast.Name)
                 and value.func.value.id in numpy_names):
             continue
-        if (value.keywords or len(value.args) != 1
-                or not isinstance(value.args[0], (ast.List, ast.Tuple))):
+        if value.keywords or len(value.args) != 1:
             continue
-        shape, cells, snapshots = stack_arrays(value.args[0], vector_names(fn), {}, {}, prefixes)
+        arg = value.args[0]
+        names = vector_names(fn)
+        if not isinstance(arg, (ast.List, ast.Tuple)) and not native_vector(arg, names):
+            continue
+        shape, cells, snapshots = stack_arrays(arg, names, {}, {}, prefixes)
         slots = storage(fn.name + "_result", len(cells))
         returns[fn.name] = slots, shape
         prefixes.extend(assign(s, ast.Constant(value=0), ret) for s in slots)
@@ -367,6 +370,12 @@ def lower_affine(tree):
             if (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
                     and call.func.id == "log" and len(call.args) == 1 and not call.keywords):
                 value = call.args[0]
+                if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id in returns:
+                    result = storage("log_result", 1)[0]
+                    setup = self.visit_Assign(assign(result, value, value))
+                    call.args[0] = ast.copy_location(name_ref(result), value)
+                    statements = setup if isinstance(setup, list) else [setup]
+                    return [*statements, self.visit_Expr(node)]
                 if isinstance(value, ast.Name) and value.id in shapes:
                     array = dimensions[value.id], [name_ref(cell) for cell in shapes[value.id]]
                 else:

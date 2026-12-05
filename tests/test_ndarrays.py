@@ -56,6 +56,24 @@ log(local)"""
         with self.assertRaisesRegex(CompileError, r"shape is \(3,\)"):
             run("matrix = np.array([[1, 2, 3]])\nlog(matrix)")
 
+    def test_log_an_array_returned_by_a_function(self):
+        source = """import numpy as np
+from pyvizzy import FlightStart, log, vec
+
+def combine(left):
+    return np.array(vec(1, 2, left))
+
+@FlightStart
+def main():
+    log(combine(3))
+    saved = combine(4)
+    log(combine(5))
+    log(saved)
+    log(np.cos(0))
+"""
+        self.assertEqual(replay(compile_source(source).program)[0],
+                         [(1, 2, 3), (1, 2, 5), (1, 2, 4), 1])
+
     def test_array_subtraction_broadcasts_and_supports_in_place_assignment(self):
         body = """matrix = np.array([[6, 4, 2], [9, 7, 5]])
 row = np.array([1, 2, 3])

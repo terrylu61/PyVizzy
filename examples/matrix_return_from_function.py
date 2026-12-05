@@ -16,5 +16,5 @@ def main():
     B = rotation_z(np.deg2rad(90))
     first = A @ p
     second = B @ p
-    log(vec(first[0], first[1], first[2]))
-    log(vec(second[0], second[1], second[2]))
+    log(first)
+    log(second)
