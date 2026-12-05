@@ -1,4 +1,4 @@
-from pyvizzy import FlightStart, game, log, wait
+from pyvizzy import Altitude, FlightStart, log, wait
 
 samples = []
 
@@ -9,7 +9,7 @@ def main():
     total = 0
     while len(samples) < 5:
         wait(1)
-        samples.append(game.read("Altitude.AGL"))
+        samples.append(Altitude.AGL)
     log("AGL samples (m)")
     for altitude in samples:
         log(altitude)

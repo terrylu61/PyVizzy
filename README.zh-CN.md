@@ -62,6 +62,19 @@ def main():
 用 `vec(x, y, z)` 构造原生向量，`vec.x(v)`、`vec.y(v)`、`vec.z(v)` 读取
 分量，`vec.dot(a, b)` 计算点积。导入 `numpy as np` 后可用 `np.exp(x)`。
 
+两个 Vizzy 原生向量可以直接用 `v1 + v2` 和 `v1 - v2` 逐分量相加或相减。
+
+```python
+from pyvizzy import FlightStart, log, vec
+
+@FlightStart
+def main():
+    v1 = vec(1, 2, 3)
+    v2 = vec(4, 5, 6)
+    log(v1 + v2)  # (5, 7, 9)
+    log(v2 - v1)  # (3, 3, 3)
+```
+
 `game.read(...)`、`game.input.throttle`、`game.throttle`、`set_input(...)`、
 `game.vector(...)` 和 `game.exp(...)` 等旧写法仍可使用。
 
@@ -194,6 +207,10 @@ python -m pyvizzy record --wait -o yz9_flight04.csv
 
 在 FlightStart 处理器里，`v = np.array(game.read("Nav.North"))` 会对原生游戏向量采样一次，并取出它的三个分量。这里要用向量取值的表达式。3×3 矩阵则用 `Rt = R.T` 或 `world = R.T @ local`。当各轴构成正交基时，转置可以反转坐标变换。参见 `examples/coordinates_world_craft_roundtrip.py`。
 
+用 `R = np.array([right, up, forward])` 把三个原生向量按行堆成 3×3 矩阵。每行可以来自 `vec(...)` 或 `Nav.CraftRight` 这类返回向量的查询。给每个向量再套一层列表会增加一维，`np.array([[right], [up], [forward]])` 的形状是 `(3, 1, 3)`。
+
+`local = R @ n` 得到形状为 `(3,)` 的结果时，可以直接用 `log(local)` 将它作为一个 Vizzy 向量打印。两个数组可用 `delta = world - north` 逐元素相减，长度为 1 的维度可广播。三分量差值可以直接写 `log(world - north)`。其他形状的数组可以用索引打印分量。
+
 更大的数组用 `np.array` 写普通嵌套字面量。PyVizzy 会从非空矩形列表或元组推断出定形。数组单元按行主序存储。用常量索引读取标量，例如 `A[3, 0]` 或 `B[1, 0, 2]`。负索引从每个轴的末尾开始数。用 `C = A @ B` 赋值一个乘积。最后两个轴是矩阵维度；前导的批量轴在相等或为单例时广播。向量操作数支持点积和矩阵-向量乘法。转置（`A.T`）反转各轴。结果形状变化时要使用新的目标变量。动态形状、切片和空维度不在这个子集内。
 
 例如，`matrices` 的前导维度用来从两个 2×4 矩阵中选一个。再乘一个四分量向量，就得到一个 2×2 数组。
@@ -227,6 +244,16 @@ python -m pyvizzy compile examples/matrix_batched_product.py -o examples/generat
 | --- | --- |
 | [世界/ craft 坐标往返](examples/coordinates_world_craft_roundtrip.py) | 游戏内本地日志显示，五个采样中每个分量的误差都低于 1e-14。 |
 | [批量矩阵乘法](examples/matrix_batched_product.py) | 已编译并在编译器测试中回放。四个输出值是 4、5、6 和 8。 |
+
+### 无需启动 Juno 即可验证表达式
+
+当 Vizzy 表达式的输入已知时，可以先编译成 XML，再用本机 Juno 的
+`ModApi.dll` 求值。在 Windows 上，我们用 PowerShell 加载这个库并调用
+表达式的 `Evaluate()` 方法。Juno 对 `vec(1, 2, 3) + vec(4, 5, 6)`
+返回了 `(5, 7, 9)`，对 `vec(4, 7, 9) - vec(1, 2, 3)` 返回了 `(3, 5, 6)`。
+
+`Nav.North`、`Part.PciToLocal` 等游戏状态查询，以及飞行控制指令和事件间的时序，
+仍需要在游戏场景中验证。
 
 ## 安全的 craft 副本注入
 

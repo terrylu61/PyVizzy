@@ -1,5 +1,5 @@
 import numpy as np
-from pyvizzy import FlightStart, game, log
+from pyvizzy import FlightStart, log, vec
 
 # 世界坐标系下的一个方向向量（例如：朝东北方向，x=2, y=1, z=0）
 world_direction = np.array([2, 1, 0])
@@ -27,7 +27,7 @@ def main():
     # 用 90° 旋转矩阵变换：向量被逆时针旋转 90° 后的结果
     second = transform(rotated, world_direction)
 
-    # 将变换结果以 game.vector（可视化/日志中的向量对象）形式输出到日志
-    log(game.vector(first[0], first[1], first[2]))          # 原始方向 (2, 1, 0)
-    log(game.vector(second[0], second[1], second[2]))       # 旋转 90° 后的方向 (-1, 2, 0)
-    log(game.vector(world_direction[0], world_direction[1], world_direction[2]))  # 原始方向，用于对照
+    # 将变换结果以 vec（可视化/日志中的向量对象）形式输出到日志
+    log(vec(first[0], first[1], first[2]))          # 原始方向 (2, 1, 0)
+    log(vec(second[0], second[1], second[2]))       # 旋转 90° 后的方向 (-1, 2, 0)
+    log(vec(world_direction[0], world_direction[1], world_direction[2]))  # 原始方向，用于对照

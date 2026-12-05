@@ -26,3 +26,7 @@ include = ["pyvizzy*"]
 
 [tool.setuptools.package-data]
 pyvizzy = ["*.pyi", "py.typed"]
+
+[[tool.pyright.executionEnvironments]]
+root = "examples"
+extraPaths = [".", ".vscode/pyvizzy-stubs"]

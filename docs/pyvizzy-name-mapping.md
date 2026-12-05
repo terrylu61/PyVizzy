@@ -179,19 +179,32 @@
 | `VectorOp / y` | `vec.y` | `game.y(v)` | 向量 · 取 Y 分量 |
 | `VectorOp / z` | `vec.z` | `game.z(v)` | 向量 · 取 Z 分量 |
 | `VectorOp / dot` | `vec.dot` | `game.dot(a, b)` | 向量 · 两个原生向量的点积 |
+| `VectorOp / norm` | `vec.norm` | `vec.norm(v)` | 向量 · 归一化为单位向量 |
+| `VectorOp / angle` | `vec.angle` | `vec.angle(a, b)` | 向量 · 返回夹角，单位为度 |
+| `VectorOp / clamp` | `vec.clamp` | `vec.clamp(v, limit)` | 向量 · 限制模长，`limit` 可为数值或提供模长的向量 |
+| `VectorOp / cross` | `vec.cross` | `vec.cross(a, b)` | 向量 · 计算叉积 |
+| `VectorOp / dist` | `vec.dist` | `vec.dist(a, b)` | 向量 · 计算两点之间的欧氏距离 |
+| `VectorOp / min` | `vec.min` | `vec.min(a, b)` | 向量 · 每个分量分别取较小值 |
 | `BinaryOp / ^` | `np.exp` | `game.exp(x)` | 数学函数 · 计算 e 的 x 次方 |
 | `BinaryOp / max` | `max` | `max(a, b)` | 数学函数 · 取两个值中较大的一个 |
-| `BinaryOp / atan2` | `np.arctan2` | `np.arctan2(y, x)` | 数学函数 · 两个标量输入 |
+| `BinaryOp / atan2` | `np.arctan2` / `np.atan2` | `np.arctan2(y, x)` | 数学函数 · 两个标量输入 |
 | `MathFunction / deg2rad` | `np.deg2rad` | `np.deg2rad(degrees)` | 数学函数 · 角度转弧度 |
 | `MathFunction / sin` | `np.sin` | `np.sin(x)` | 数学函数 · 标量正弦 |
 | `MathFunction / cos` | `np.cos` | `np.cos(x)` | 数学函数 · 标量余弦 |
+| `MathFunction / tan` | `np.tan` | `np.tan(x)` | 数学函数 · 计算正切 |
+| `MathFunction / asin` | `np.arcsin` / `np.asin` | `np.arcsin(x)` | 数学函数 · 反正弦，返回弧度 |
+| `MathFunction / acos` | `np.arccos` / `np.acos` | `np.arccos(x)` | 数学函数 · 反余弦，返回弧度 |
+| `MathFunction / atan` | `np.arctan` / `np.atan` | `np.arctan(x)` | 数学函数 · 反正切，返回弧度 |
+| `MathFunction / ln` | `np.ln` / `np.log` | `np.ln(x)` | 数学函数 · 自然对数，`np.ln` 是 PyVizzy 扩展 |
+| `MathFunction / log` | `np.log10` | `np.log10(x)` | 数学函数 · 以 10 为底的对数 |
 | `展开为标量` | `np.array` | `np.array([[1, 2], [3, 4]])` | 数组与矩阵 · 从非空、形状规则的字面量创建定长数组 |
 | `VectorOp / x, y, z` | `np.array` | `np.array(v)` | 数组与矩阵 · 读取一个原生向量并提取三个分量 |
+| `VectorOp / x, y, z` | `np.array` | `np.array([right, up, forward])` | 数组与矩阵 · 将三个定长向量按行堆成 3×3 矩阵 |
 | `展开为标量` |  | `R.T` | 数组与矩阵 · 转置数组，反转轴的顺序 |
 | `展开为标量乘加` |  | `C = A @ B` | 数组与矩阵 · 支持矩阵乘法及符合形状规则的向量乘法 |
 | `访问展开后的标量` |  | `A[i, j]` | 数组与矩阵 · 使用常量索引，支持负索引 |
-| `BinaryOp / +` |  | `a + b` | 算术运算符 · 加法 |
-| `BinaryOp / -` |  | `a - b` | 算术运算符 · 减法 |
+| `BinaryOp / +` |  | `a + b` | 标量加法、原生向量逐分量相加或数组展开 |
+| `BinaryOp / -` |  | `a - b` | 标量减法或原生向量逐分量相减 |
 | `BinaryOp / *` |  | `a * b` | 算术运算符 · 乘法 |
 | `BinaryOp / /` |  | `a / b` | 算术运算符 · 除法 |
 | `BinaryOp / %` |  | `a % b` | 算术运算符 · 取余 |

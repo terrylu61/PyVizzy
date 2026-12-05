@@ -113,6 +113,65 @@ class CompilerTests(unittest.TestCase):
                 self.assertEqual(compile_source(template.format(direct)).to_xml(),
                                  compile_source(template.format(legacy)).to_xml())
 
+    def test_numpy_math_spellings_and_vizzy_log_bases(self):
+        cases = {
+            "tan": "tan", "asin": "asin", "arcsin": "asin",
+            "acos": "acos", "arccos": "acos", "atan": "atan", "arctan": "atan",
+            "ln": "ln", "log": "ln", "log10": "log",
+        }
+        template = "import numpy as np\n@FlightStart\ndef main():\n    log({})\n"
+        for name, function in cases.items():
+            with self.subTest(name=name):
+                root = compile_source(template.format(f"np.{name}(0.5)")).program
+                block = root.find(f".//MathFunction[@function='{function}'][@style='op-math']")
+                self.assertIsNotNone(block)
+                self.assertEqual(len(block), 1)
+        for name in ("atan2", "arctan2"):
+            with self.subTest(name=name):
+                root = compile_source(template.format(f"np.{name}(1, 2)")).program
+                block = root.find(".//BinaryOp[@op='atan2'][@style='op-atan-2']")
+                self.assertIsNotNone(block)
+                self.assertEqual([float(value.get("number")) for value in block], [1, 2])
+        for invalid in ("np.atan2(1)", "np.log(1, 10)"):
+            with self.subTest(invalid=invalid), self.assertRaises(CompileError):
+                compile_source(template.format(invalid))
+
+    def test_vector_addition_and_subtraction_use_native_binary_operators(self):
+        root = compile_source("""from pyvizzy import FlightStart, log, vec
+@FlightStart
+def main():
+    v1 = vec(1, 2, 3)
+    v2 = vec(4, 5, 6)
+    log(v1 + v2)
+    log(v2 - v1)
+""").program
+        vectors = root.findall(".//SetVariable/Vector[@style='vec']")
+        self.assertEqual([[float(cell.get("number")) for cell in vector] for vector in vectors],
+                         [[1, 2, 3], [4, 5, 6]])
+        v1, v2 = [node.get("variableName") for node in root.findall(".//SetVariable/Variable")]
+        for op, style, operands in (("+", "op-add", [v1, v2]), ("-", "op-sub", [v2, v1])):
+            with self.subTest(op=op):
+                block = root.find(f".//LogMessage/BinaryOp[@op='{op}'][@style='{style}']")
+                self.assertIsNotNone(block)
+                self.assertEqual([node.get("variableName") for node in block], operands)
+
+    def test_native_vector_operations_and_arity(self):
+        template = "@FlightStart\ndef main():\n    log({})\n"
+        vector = "vec(1, 2, 3)"
+        other = "vec(4, 5, 6)"
+        cases = [("norm", vector, 1), ("clamp", f"{vector}, 2", 2)]
+        cases.extend((name, f"{vector}, {other}", 2)
+                     for name in ("angle", "clamp", "cross", "dot", "dist", "min"))
+        for name, args, arity in cases:
+            with self.subTest(name=name, args=args):
+                root = compile_source(template.format(f"vec.{name}({args})")).program
+                block = root.find(f".//VectorOp[@op='{name}'][@style='vec-op-{arity}']")
+                self.assertIsNotNone(block)
+                self.assertEqual(len(block), arity)
+        for invalid in (f"vec.norm({vector}, {other})", f"vec.clamp({vector})"):
+            with self.subTest(invalid=invalid), self.assertRaises(CompileError):
+                compile_source(template.format(invalid))
+
     def test_native_boolean_power_and_not_equal_spellings(self):
         source = "x=2\n@FlightStart\ndef main():\n    while x != 4 and True:\n        x = x ** 2\n"
         root = compile_source(source).program

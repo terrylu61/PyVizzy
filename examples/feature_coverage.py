@@ -12,20 +12,23 @@
 
 import numpy as np
 from pyvizzy import (
+    ActivationGroup,
+    ActivateStage,
+    Altitude,
     FlightStart,
-    activate_group,
-    activate_stage,
+    Input,
+    Orbit,
+    Part,
+    Performance,
+    Planet,
+    Set,
+    Time,
     display,
     event,
-    game,
-    lock_nav_sphere,
     log,
-    set_input,
-    set_target,
-    set_target_heading,
-    set_time_mode,
     telemetry,
     telemetry_start,
+    vec,
     wait,
     wait_until,
 )
@@ -61,25 +64,25 @@ def report(value):
 @FlightStart
 def main():
     # --- Control instructions ------------------------------------------------
-    set_target("Drone Ship")
-    set_target(craft_name)
-    set_target_heading("heading", 90)
-    set_target_heading("pitch", 60)
-    set_input("throttle", 1)
-    set_input("pitch", 0.25)
-    activate_group(7, True)
-    activate_group(8, False)
-    activate_stage()
-    set_time_mode("Normal")
-    lock_nav_sphere("Prograde")
-    lock_nav_sphere("Vector", game.vector(0, 1, 0))
+    Set.Target("Drone Ship")
+    Set.Target(craft_name)
+    Set.TargetHeading("heading", 90)
+    Set.TargetHeading("pitch", 60)
+    Set.Input("throttle", 1)
+    Set.Input("pitch", 0.25)
+    Set.ActivateGroup(7, True)
+    Set.ActivateGroup(8, False)
+    ActivateStage()
+    Set.TimeMode("Normal")
+    Set.NavSphere("Prograde")
+    Set.NavVector(vec(0, 1, 0))
 
     # --- Arithmetic, comparisons, booleans -----------------------------------
     total = add(2, 3) * 4 / 2 - 1 + 10 % 3
     power = 2 ** 8
     negative = -(total)
     best = max(total, power)
-    growth = game.exp(0)
+    growth = np.exp(0)
     log(total)
     log(power)
     log(negative)
@@ -134,19 +137,19 @@ def main():
 
     # --- Game queries and vector helpers -------------------------------------
     wait(0.5)
-    wait_until(game.read("ActivationGroup", 1))
-    wait_until(game.mass < 300)
-    height = game.altitude_agl
-    elapsed = time()
-    heading = game.vector(1, 2, 3)
-    x = game.x(heading)
-    y = game.y(heading)
-    z = game.z(heading)
-    dotted = game.dot(heading, game.vector(4, 5, 6))
-    log(game.read("Altitude.AGL"))
-    log(game.read("Part.Mass", 1))
-    log(game.read("Planet.radius", game.read("Orbit.Planet")))
-    log(game.read("Part.LocalToPci", 0, game.vector(1, 0, 0)))
+    wait_until(ActivationGroup(1))
+    wait_until(Performance.Mass < 300)
+    height = Altitude.AGL
+    elapsed = Time.TimeSinceLaunch
+    heading = vec(1, 2, 3)
+    x = vec.x(heading)
+    y = vec.y(heading)
+    z = vec.z(heading)
+    dotted = vec.dot(heading, vec(4, 5, 6))
+    log(Altitude.AGL)
+    log(Part.Mass(1))
+    log(Planet.radius(Orbit.Planet))
+    log(Part.LocalToPci(0, vec(1, 0, 0)))
     log(x)
     log(y)
     log(z)
@@ -177,10 +180,10 @@ def main():
     display("All features ran")
     display(counter, 3)
     telemetry_start()
-    telemetry(altitude=game.altitude_agl, throttle=game.throttle)
+    telemetry(altitude=Altitude.AGL, throttle=Input.Throttle)
 
 
 @event("FlightStart")
 def second():
-    set_input("roll", 0)
+    Set.Input("roll", 0)
     log("second thread")

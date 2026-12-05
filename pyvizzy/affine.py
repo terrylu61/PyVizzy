@@ -5,15 +5,67 @@ from copy import deepcopy
 from itertools import product
 from math import prod
 from .errors import CompileError
+from .queries import GROUPED_PROPERTIES, PROPERTY_ALIASES
 
 
-def array_literal(node):
+VECTOR_PROPERTIES = frozenset({
+    "Misc.CameraPointing", "Misc.CameraPosition", "Misc.CameraUp",
+    "Nav.CraftDirection", "Nav.CraftRight", "Nav.CraftUp", "Nav.East", "Nav.North", "Nav.Position",
+    "Target.Position", "Target.Velocity", "Vel.Acceleration", "Vel.AngularVelocity",
+    "Vel.Drag", "Vel.Gravity", "Vel.LateralSurfaceVelocity", "Vel.OrbitVelocity", "Vel.SurfaceVelocity",
+})
+VECTOR_CALLS = frozenset({
+    "vec", "game.vector", "vec.norm", "vec.clamp", "vec.cross", "vec.min",
+    "Craft.BoundMax", "Craft.BoundMin", "Craft.Position", "Craft.Velocity",
+    "Part.LocalToPci", "Part.PciToLocal", "Part.Position",
+    "Planet.toLatLongAgl", "Planet.toLatLongAsl", "Planet.toPosition", "Planet.toPositionOverSea",
+})
+
+
+def native_vector(node, names):
+    if isinstance(node, ast.Name):
+        return node.id in names
+    if isinstance(node, ast.Attribute):
+        name = ast.unparse(node)
+        return (GROUPED_PROPERTIES.get(name) or PROPERTY_ALIASES.get(name) or name) in VECTOR_PROPERTIES
+    if isinstance(node, ast.Call):
+        name = ast.unparse(node.func)
+        if name == "game.read" and node.args and isinstance(node.args[0], ast.Constant):
+            return node.args[0].value in VECTOR_PROPERTIES | VECTOR_CALLS
+        return name in VECTOR_CALLS
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub)):
+        return native_vector(node.left, names) and native_vector(node.right, names)
+    return False
+
+
+def vector_names(function):
+    """Find names whose assignments all produce native vectors."""
+    assignments = {}
+    for node in ast.walk(function):
+        if isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                if isinstance(target, ast.Name):
+                    assignments.setdefault(target.id, []).append(node.value)
+        elif isinstance(node, ast.For) and isinstance(node.target, ast.Name):
+            assignments.setdefault(node.target.id, []).append(None)
+
+    names = set()
+    while True:
+        known = {name for name, values in assignments.items()
+                 if all(native_vector(value, names) for value in values)}
+        if known == names:
+            return names
+        names = known
+
+
+def array_literal(node, leaf=None):
     """Infer a rectangular shape and flatten its expressions in row-major order."""
     if not isinstance(node, (ast.List, ast.Tuple)):
-        return (), [node]
+        return leaf(node) if leaf else ((), [node])
     if not node.elts:
         raise CompileError("empty arrays are unsupported", node)
-    children = [array_literal(child) for child in node.elts]
+    children = [array_literal(child, leaf) for child in node.elts]
     shape = children[0][0]
     if any(child_shape != shape for child_shape, _ in children):
         raise CompileError("array literal must be rectangular", node)
@@ -59,6 +111,27 @@ def lower_affine(tree):
     def assign(name, value, origin):
         return ast.copy_location(ast.Assign(targets=[ast.Name(id=name, ctx=ast.Store())], value=value), origin)
 
+    def stack_arrays(node, names, slots, sizes, initializers):
+        snapshots = {}
+
+        def leaf(value):
+            if isinstance(value, ast.Name) and value.id in slots:
+                return sizes[value.id], [name_ref(cell) for cell in slots[value.id]]
+            if not native_vector(value, names):
+                return (), [value]
+            sample = storage("native_vec", 1)[0]
+            initializers.append(assign(sample, ast.Constant(value=0), value))
+            components = [
+                ast.Call(func=ast.Attribute(value=name_ref("vec"), attr=axis, ctx=ast.Load()),
+                         args=[name_ref(sample)], keywords=[])
+                for axis in "xyz"
+            ]
+            snapshots[id(components[0])] = assign(sample, value, value)
+            return (3,), components
+
+        shape, cells = array_literal(node, leaf)
+        return shape, cells, snapshots
+
     # Return array cells through dedicated slots, then copy them to the caller.
     returns = {}
     prefixes = []
@@ -81,11 +154,16 @@ def lower_affine(tree):
         if (value.keywords or len(value.args) != 1
                 or not isinstance(value.args[0], (ast.List, ast.Tuple))):
             continue
-        shape, cells = array_literal(value.args[0])
+        shape, cells, snapshots = stack_arrays(value.args[0], vector_names(fn), {}, {}, prefixes)
         slots = storage(fn.name + "_result", len(cells))
         returns[fn.name] = slots, shape
         prefixes.extend(assign(s, ast.Constant(value=0), ret) for s in slots)
-        fn.body[-(2 if named else 1):] = [assign(s, cell, ret) for s, cell in zip(slots, cells)]
+        writes = []
+        for slot, cell in zip(slots, cells):
+            if id(cell) in snapshots:
+                writes.append(snapshots[id(cell)])
+            writes.append(assign(slot, cell, ret))
+        fn.body[-(2 if named else 1):] = writes
         fn.body.insert(0, ast.copy_location(ast.Global(names=slots), fn))
     declarations.extend(prefixes)
 
@@ -125,6 +203,16 @@ def lower_affine(tree):
         return
 
     class Expand(ast.NodeTransformer):
+        native_names = frozenset()
+
+        def visit_body(self, node):
+            previous = self.native_names
+            self.native_names = vector_names(node)
+            try:
+                return self.generic_visit(node)
+            finally:
+                self.native_names = previous
+
         def aggregate_call(self, node, fn):
             """Specialize the instruction for the caller's scalar/vector/matrix shapes."""
             call = node.value
@@ -164,7 +252,7 @@ def lower_affine(tree):
                     ret = body.body.pop()
                     result = storage("result", 1)[0]
                     body.body.append(assign(result, ret.value, ret))
-                    self.generic_visit(body)
+                    self.visit_body(body)
                     slots = shapes.get(result, [])
                     shared = storage("out", len(slots))
                     if slots:
@@ -205,6 +293,31 @@ def lower_affine(tree):
         def copy_result(self, node, slots, shape):
             dst = self.destination(node, shape)
             return [assign(d, name_ref(s), node) for d, s in zip(dst, slots)]
+
+        def array_difference(self, node):
+            if not isinstance(node, ast.BinOp) or not isinstance(node.op, ast.Sub):
+                return None
+            if not all(isinstance(operand, ast.Name) and operand.id in shapes
+                       for operand in (node.left, node.right)):
+                return None
+            left, right = node.left.id, node.right.id
+            a, b = dimensions[left], dimensions[right]
+            rank = max(len(a), len(b))
+            x = (1,) * (rank - len(a)) + a
+            y = (1,) * (rank - len(b)) + b
+            if any(m != n and min(m, n) != 1 for m, n in zip(x, y)):
+                raise CompileError(f"incompatible - shapes {a} and {b}", node)
+            shape = tuple(max(m, n) for m, n in zip(x, y))
+            cells = []
+            for index in indices(shape):
+                ix = tuple(0 if size == 1 else i for size, i in zip(x, index))
+                iy = tuple(0 if size == 1 else i for size, i in zip(y, index))
+                cells.append(ast.copy_location(
+                    ast.BinOp(name_ref(shapes[left][offset(x, ix)]), ast.Sub(),
+                              name_ref(shapes[right][offset(y, iy)])),
+                    node,
+                ))
+            return shape, cells
 
         def matmul(self, node, left, right):
             a, b = dimensions[left], dimensions[right]
@@ -247,6 +360,26 @@ def lower_affine(tree):
                 isinstance(n, ast.Name) and n.id in shapes for n in ast.walk(node)
             ):
                 raise CompileError("affine storage is supported in event handlers only", node)
+            return self.visit_body(node)
+
+        def visit_Expr(self, node):
+            call = node.value
+            if (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+                    and call.func.id == "log" and len(call.args) == 1 and not call.keywords):
+                value = call.args[0]
+                if isinstance(value, ast.Name) and value.id in shapes:
+                    array = dimensions[value.id], [name_ref(cell) for cell in shapes[value.id]]
+                else:
+                    array = self.array_difference(value)
+                if array is not None:
+                    shape, cells = array
+                    if shape != (3,):
+                        raise CompileError("log() can print a whole array only when its shape is (3,)", value)
+                    call.args[0] = ast.copy_location(
+                        ast.Call(func=name_ref("vec"), args=cells, keywords=[]),
+                        value,
+                    )
+                    return node
             return self.generic_visit(node)
 
         def visit_Name(self, node):
@@ -275,6 +408,10 @@ def lower_affine(tree):
 
         def visit_Assign(self, node):
             call = node.value
+            difference = self.array_difference(call)
+            if difference is not None:
+                shape, cells = difference
+                return [assign(slot, cell, node) for slot, cell in zip(self.destination(node, shape), cells)]
             if isinstance(call, ast.Attribute) and call.attr == "T" and isinstance(call.value, ast.Name):
                 source = call.value.id
                 if source not in shapes:
@@ -330,15 +467,22 @@ def lower_affine(tree):
                 if (len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name)
                         or call.keywords or len(call.args) != 1 or not isinstance(call.args[0], seq)):
                     raise CompileError("expected name = np.array([...])", node)
-                shape, values = array_literal(call.args[0])
+                shape, values, snapshots = stack_arrays(call.args[0], self.native_names, shapes,
+                                                        dimensions, temporaries)
                 self.destination(node, shape)
                 dest = node.targets[0].id
-                if not any(isinstance(n, ast.Call) or (isinstance(n, ast.Name) and n.id == dest)
+                if not any(isinstance(n, ast.Call) or (isinstance(n, ast.Name)
+                           and (n.id == dest or n.id in shapes[dest]))
                            for value in values for n in ast.walk(value)):
                     return [assign(s, self.visit(v), node) for s, v in zip(shapes[dest], values)]
                 stage = storage("array", len(values))
                 temporaries.extend(assign(s, ast.Constant(value=0), node) for s in stage)
-                return ([assign(s, self.visit(v), node) for s, v in zip(stage, values)] +
+                writes = []
+                for slot, value in zip(stage, values):
+                    if id(value) in snapshots:
+                        writes.append(self.visit(snapshots[id(value)]))
+                    writes.append(assign(slot, self.visit(value), node))
+                return (writes +
                         [assign(d, ast.Name(id=s, ctx=ast.Load()), node) for d, s in zip(shapes[dest], stage)])
             if isinstance(call, ast.BinOp) and isinstance(call.op, ast.MatMult):
                 if not all(isinstance(arg, ast.Name) and arg.id in shapes for arg in (call.left, call.right)):

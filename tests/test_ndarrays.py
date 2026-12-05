@@ -37,8 +37,48 @@ log(c[1,2,0,0])
 log(t[0,0,-1,-1])"""
         self.assertEqual(run(body), [18,18])
 
+    def test_stack_native_vectors_and_array_rows(self):
+        body = """right = Nav.CraftRight
+up = vec(0, 0, 1)
+forward = np.array([0, -1, 0])
+rotation = np.array([right, up, forward])
+north = np.array([2, 3, 4])
+local = rotation @ north
+log(local)"""
+        source = "import numpy as np\n@FlightStart\ndef main():\n"
+        source += "\n".join("    " + line for line in body.splitlines())
+        program = compile_source(source).program
+        self.assertEqual(replay(program, {"Nav.CraftRight": (1, 0, 0)})[0], [(2, 4, -3)])
+        self.assertEqual(len(program.findall(".//CraftProperty[@property='Nav.CraftRight']")), 1)
+        self.assertIsNotNone(program.find(".//LogMessage/Vector[@style='vec']"))
+
+    def test_logging_other_array_shapes_requires_components(self):
+        with self.assertRaisesRegex(CompileError, r"shape is \(3,\)"):
+            run("matrix = np.array([[1, 2, 3]])\nlog(matrix)")
+
+    def test_array_subtraction_broadcasts_and_supports_in_place_assignment(self):
+        body = """matrix = np.array([[6, 4, 2], [9, 7, 5]])
+row = np.array([1, 2, 3])
+matrix = matrix - row
+log(matrix[0, 2])
+log(matrix[1, 0])
+log(row - np_row)"""
+        self.assertEqual(run(body, "np_row = np.array([3, 2, 1])"), [-1, 8, (-2, 0, 2)])
+
+    def test_stacking_preserves_explicit_column_dimensions(self):
+        body = """right = vec(1, 2, 3)
+up = vec(4, 5, 6)
+forward = vec(7, 8, 9)
+vectors = np.array([[right], [up], [forward]])
+column = np.array([[1], [2], [3]])
+log(vectors[2, 0, 1])
+log(column[2, 0])"""
+        self.assertEqual(run(body), [8, 3])
+
     def test_rejects_invalid_shapes(self):
         for body in ["x = np.array([[1],[2,3]])", "x = np.array([])",
+                     "x = np.array([vec(1,2,3), 4])",
+                     "a = np.array([1, 2])\nb = np.array([1, 2, 3])\nc = a - b",
                      "a = np.array([[1,2]])\nb = a @ a",
                      "a = np.array([[1,2]])\nlog(a[0,2])"]:
             with self.subTest(body=body), self.assertRaises(CompileError):

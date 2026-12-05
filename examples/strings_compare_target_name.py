@@ -1,4 +1,4 @@
-from pyvizzy import FlightStart, game, log, wait
+from pyvizzy import FlightStart, Target, log, wait
 
 
 @FlightStart
@@ -11,7 +11,7 @@ def main():
     log("ABC" == "ABD")
     log("ABC" == "abc")
     while True:
-        target_name = game.read("Target.Name")
+        target_name = Target.Name
         log("Target name / nonempty")
         log(target_name)
         log(target_name != "")

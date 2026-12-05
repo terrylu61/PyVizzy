@@ -1,5 +1,5 @@
 import numpy as np
-from pyvizzy import FlightStart, game, log
+from pyvizzy import FlightStart, log, vec
 
 p = np.array([2, 1, 0])
 
@@ -16,5 +16,5 @@ def main():
     B = rotation_z(np.deg2rad(90))
     first = A @ p
     second = B @ p
-    log(game.vector(first[0], first[1], first[2]))
-    log(game.vector(second[0], second[1], second[2]))
+    log(vec(first[0], first[1], first[2]))
+    log(vec(second[0], second[1], second[2]))

@@ -42,7 +42,29 @@ VECTOR_OPERATIONS = {
     "vec.x": ("x", 1), "game.x": ("x", 1),
     "vec.y": ("y", 1), "game.y": ("y", 1),
     "vec.z": ("z", 1), "game.z": ("z", 1),
+    "vec.norm": ("norm", 1),
+    "vec.angle": ("angle", 2),
+    "vec.clamp": ("clamp", 2),
+    "vec.cross": ("cross", 2),
     "vec.dot": ("dot", 2), "game.dot": ("dot", 2),
+    "vec.dist": ("dist", 2),
+    "vec.min": ("min", 2),
+}
+
+NUMPY_MATH_FUNCTIONS = {
+    "sin": "sin",
+    "cos": "cos",
+    "tan": "tan",
+    "asin": "asin",
+    "arcsin": "asin",
+    "acos": "acos",
+    "arccos": "acos",
+    "atan": "atan",
+    "arctan": "atan",
+    "ln": "ln",
+    "log": "ln",
+    "log10": "log",
+    "deg2rad": "deg2rad",
 }
 
 
@@ -599,7 +621,7 @@ class Compiler:
             if spelling in VECTOR_OPERATIONS:
                 op, count = VECTOR_OPERATIONS[spelling]
                 if len(node.args) != count or node.keywords:
-                    raise CompileError(f"{spelling} expects {count} positional vector inputs", node)
+                    raise CompileError(f"{spelling} expects {count} positional inputs", node)
                 result = element("VectorOp", op=op, style=f"vec-op-{count}")
                 result.extend(self._expr(arg) for arg in node.args)
                 return result
@@ -610,22 +632,18 @@ class Compiler:
                 result = element("BinaryOp", op="^", style="op-exp")
                 result.extend((constant(math.e), self._expr(node.args[0])))
                 return result
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and isinstance(node.func.value, ast.Name) and node.func.value.id in self.numpy_names
-                and node.func.attr == "arctan2"):
-            if len(node.args) != 2 or node.keywords:
-                raise CompileError("expected two scalar arguments", node)
-            block = element("BinaryOp", op="atan2", style="op-atan-2")
-            block.extend(self._expr(arg) for arg in node.args)
-            return block
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and isinstance(node.func.value, ast.Name) and node.func.value.id in self.numpy_names
-                and node.func.attr in {"deg2rad", "sin", "cos"}):
-            if len(node.args) != 1 or node.keywords:
-                raise CompileError("expected one scalar argument", node)
-            block = element("MathFunction", function=node.func.attr, style="op-math")
-            block.append(self._expr(node.args[0]))
-            return block
+            if namespace in self.numpy_names and member in {"atan2", "arctan2"}:
+                if len(node.args) != 2 or node.keywords:
+                    raise CompileError(f"{spelling} expects two positional numbers", node)
+                block = element("BinaryOp", op="atan2", style="op-atan-2")
+                block.extend(self._expr(arg) for arg in node.args)
+                return block
+            if namespace in self.numpy_names and member in NUMPY_MATH_FUNCTIONS:
+                if len(node.args) != 1 or node.keywords:
+                    raise CompileError(f"{spelling} expects one positional number", node)
+                block = element("MathFunction", function=NUMPY_MATH_FUNCTIONS[member], style="op-math")
+                block.append(self._expr(node.args[0]))
+                return block
         if isinstance(node, ast.Constant) and isinstance(node.value, (bool, int, float, str)):
             return constant(node.value)
         if isinstance(node, ast.Name):

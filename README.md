@@ -71,6 +71,19 @@ select a target, `Set.TargetHeading("heading", value)` to set a heading, and
 normal game speed. For native vectors, use `vec(x, y, z)`, `vec.x(v)`,
 `vec.y(v)`, `vec.z(v)`, and `vec.dot(a, b)`.
 
+Use `v1 + v2` and `v1 - v2` to add and subtract native Vizzy vectors component by component.
+
+```python
+from pyvizzy import FlightStart, log, vec
+
+@FlightStart
+def main():
+    v1 = vec(1, 2, 3)
+    v2 = vec(4, 5, 6)
+    log(v1 + v2)  # (5, 7, 9)
+    log(v2 - v1)  # (3, 3, 3)
+```
+
 Existing spellings such as `game.read("Input.Throttle")`,
 `game.input.throttle`, `game.throttle`, `set_input(...)`, `game.vector(...)`,
 and `game.exp(...)` remain supported.
@@ -253,6 +266,16 @@ Use a vector-valued expression here. For 3×3 matrices use `Rt = R.T`
 or `world = R.T @ local`. Transpose reverses a frame transform when the
 axes form an orthonormal basis. See `examples/coordinates_world_craft_roundtrip.py`.
 
+To stack three native vectors as rows, write `R = np.array([right, up, forward])`.
+This produces a 3×3 matrix when each row comes from `vec(...)` or a vector-valued
+query such as `Nav.CraftRight`. Wrapping each vector in its own list adds a
+dimension, so `np.array([[right], [up], [forward]])` has shape `(3, 1, 3)`.
+After `local = R @ n`, `log(local)` prints a shape-`(3,)` result as one
+native Vizzy vector. Subtract two arrays element by element with `delta = world - north`,
+or log a three-component difference directly with `log(world - north)`.
+Array subtraction supports broadcasting over singleton dimensions. For other
+log output shapes, print individual components with indices.
+
 For larger arrays, write ordinary nested literals with `np.array`. PyVizzy
 infers a fixed shape from nonempty rectangular lists or tuples. Array cells
 are stored in row-major order. Read a scalar with constant indices such as
@@ -297,6 +320,16 @@ requires no NumPy installation. Existing scripts can still use `mat34`.
 | [World/craft round trip](examples/coordinates_world_craft_roundtrip.py) | In-game local logs showed errors below 1e-14 per component across five samples. |
 | [Batched matrix product](examples/matrix_batched_product.py) | Compiled and replayed in compiler tests. The four output values were 4, 5, 6, and 8. |
 
+### Test expressions without starting Juno
+
+For a Vizzy expression with known inputs, compile it to XML and evaluate the
+expression with the installed game's `ModApi.dll`. On Windows, we used
+PowerShell to load the DLL and call the expression's `Evaluate()` method.
+Juno's evaluator returned `(5, 7, 9)` for `vec(1, 2, 3) + vec(4, 5, 6)`
+and `(3, 5, 6)` for `vec(4, 7, 9) - vec(1, 2, 3)`.
+
+Flight tests are still needed to verify game-state queries such as
+`Nav.North` and `Part.PciToLocal`, control inputs, and timing across events.
 
 ## Safe craft-copy injection
 

@@ -146,8 +146,38 @@ class _Vector:
         raise RuntimeError("vec.z() is a compile-time PyVizzy intrinsic")
 
     @staticmethod
+    def norm(vector: Any, /) -> Any:
+        """Normalize a vector to unit length."""
+        raise RuntimeError("vec.norm() is a compile-time PyVizzy intrinsic")
+
+    @staticmethod
+    def angle(a: Any, b: Any, /) -> float:
+        """Return the angle between two vectors in degrees."""
+        raise RuntimeError("vec.angle() is a compile-time PyVizzy intrinsic")
+
+    @staticmethod
+    def clamp(vector: Any, limit: Any, /) -> Any:
+        """Limit the vector's length to a number or the length of another vector."""
+        raise RuntimeError("vec.clamp() is a compile-time PyVizzy intrinsic")
+
+    @staticmethod
+    def cross(a: Any, b: Any, /) -> Any:
+        """Return the cross product of two vectors."""
+        raise RuntimeError("vec.cross() is a compile-time PyVizzy intrinsic")
+
+    @staticmethod
     def dot(a: Any, b: Any, /) -> float:
         raise RuntimeError("vec.dot() is a compile-time PyVizzy intrinsic")
+
+    @staticmethod
+    def dist(a: Any, b: Any, /) -> float:
+        """Return the Euclidean distance between two points."""
+        raise RuntimeError("vec.dist() is a compile-time PyVizzy intrinsic")
+
+    @staticmethod
+    def min(a: Any, b: Any, /) -> Any:
+        """Return the component-wise minimum of two vectors."""
+        raise RuntimeError("vec.min() is a compile-time PyVizzy intrinsic")
 
 
 Set = _Set()
