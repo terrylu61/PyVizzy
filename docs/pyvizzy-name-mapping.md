@@ -8,7 +8,7 @@
 
 参数个数指查询名之后的额外输入数量。
 
-| Vizzy 原名 | Python 名称 | 参数个数 | 工作簿查询示例 |
+| Vizzy 原名 | 快捷Python 名称 | 参数个数 | 完整工作簿查询示例 |
 | --- | --- | --- | --- |
 | `Time.TimeSinceLaunch` | `Time.TimeSinceLaunch` | 0 | `game.read("Time.TimeSinceLaunch")` |
 | `Time.FrameDeltaTime` | `Time.FrameDeltaTime` | 0 | `game.read("Time.FrameDeltaTime")` |
@@ -172,58 +172,58 @@
 
 ## 函数与操作
 
-| 类别 | Python 名称建议 | 工作簿调用示例 | Vizzy XML 标签 / 操作 | 说明 |
-| --- | --- | --- | --- | --- |
-| 向量 | `vec` | `game.vector(x, y, z)` | `Vector / vec` | 构造 Vizzy 原生三维向量 |
-| 向量 | `vec.x` | `game.x(v)` | `VectorOp / x` | 取 X 分量 |
-| 向量 | `vec.y` | `game.y(v)` | `VectorOp / y` | 取 Y 分量 |
-| 向量 | `vec.z` | `game.z(v)` | `VectorOp / z` | 取 Z 分量 |
-| 向量 | `vec.dot` | `game.dot(a, b)` | `VectorOp / dot` | 两个原生向量的点积 |
-| 数学函数 | `np.exp` | `game.exp(x)` | `BinaryOp / ^` | 计算 e 的 x 次方 |
-| 数学函数 | `max` | `max(a, b)` | `BinaryOp / max` | 取两个值中较大的一个 |
-| 数学函数 | `np.arctan2` | `np.arctan2(y, x)` | `BinaryOp / atan2` | 两个标量输入 |
-| 数学函数 | `np.deg2rad` | `np.deg2rad(degrees)` | `MathFunction / deg2rad` | 角度转弧度 |
-| 数学函数 | `np.sin` | `np.sin(x)` | `MathFunction / sin` | 标量正弦 |
-| 数学函数 | `np.cos` | `np.cos(x)` | `MathFunction / cos` | 标量余弦 |
-| 数组与矩阵 | `np.array` | `np.array([[1, 2], [3, 4]])` | `展开为标量` | 从非空、形状规则的字面量创建定长数组 |
-| 数组与矩阵 | `np.array` | `np.array(v)` | `VectorOp / x, y, z` | 读取一个原生向量并提取三个分量 |
-| 数组与矩阵 |  | `R.T` | `展开为标量` | 转置数组，反转轴的顺序 |
-| 数组与矩阵 |  | `C = A @ B` | `展开为标量乘加` | 支持矩阵乘法及符合形状规则的向量乘法 |
-| 数组与矩阵 |  | `A[i, j]` | `访问展开后的标量` | 使用常量索引，支持负索引 |
-| 算术运算符 |  | `a + b` | `BinaryOp / +` | 加法 |
-| 算术运算符 |  | `a - b` | `BinaryOp / -` | 减法 |
-| 算术运算符 |  | `a * b` | `BinaryOp / *` | 乘法 |
-| 算术运算符 |  | `a / b` | `BinaryOp / /` | 除法 |
-| 算术运算符 |  | `a % b` | `BinaryOp / %` | 取余 |
-| 算术运算符 |  | `a ** b` | `BinaryOp / ^` | 幂运算 |
-| 算术运算符 |  | `-a` | `BinaryOp / -` | 用 0 减去操作数 |
-| 比较与逻辑 |  | `a == b / a != b` | `Comparison / =, Not` | 普通数值比较，文本使用专门的比较逻辑 |
-| 比较与逻辑 |  | `a < b / a <= b / a > b / a >= b` | `Comparison / l, le, g, ge` | 每个比较表达式只能有一个比较符 |
-| 比较与逻辑 |  | `a and b / a or b / not a` | `BoolOp / and, or, Not` | 布尔运算 |
-| 列表 | `len` | `len(items)` | `ListOp / length` | 读取列表长度 |
-| 列表 |  | `items[0]` | `ListOp / get` | 列表索引为非负整数字面量 |
-| 列表 | `append` | `items.append(value)` | `SetList / add` | 向列表末尾追加元素 |
-| 列表 | `pop` | `items.pop(index)` | `SetList / remove` | 删除指定元素，也可把取出的值赋给变量 |
-| 列表 | `clear` | `items.clear()` | `SetList / clear` | 清空列表 |
-| 飞行控制 | `Set.Input` | `set_input("throttle", value)` | `SetInput` | 读取输入的名称在第一张表，写入使用此函数 |
-| 飞行控制 | `Set.Target` | `set_target(name)` | `SetTarget` | 选择导航目标 |
-| 飞行控制 | `Set.TargetHeading` | `set_target_heading("heading", value)` | `SetTargetHeading` | 支持 heading、pitch、pid-pitch、pid-roll |
-| 飞行控制 | `Set.NavSphere` | `lock_nav_sphere("Prograde")` | `LockNavSphere` | 选择导航球锁定方向 |
-| 飞行控制 | `Set.NavVector` | `lock_nav_sphere("Vector", direction)` | `LockNavSphere / lock-nav-sphere-vector` | 传入自定义方向向量 |
-| 飞行控制 | `Set.ActivateGroup` | `activate_group(group, state)` | `SetActivationGroup` | state 可省略，默认 True |
-| 飞行控制 | `ActivateStage` | `activate_stage()` | `ActivateStage` | 激活下一级 |
-| 飞行控制 | `Set.TimeMode` | `set_time_mode("Normal")` | `SetTimeMode` | 设置时间模式，支持 TimeWarp1 到 TimeWarp10 |
-| 等待与输出 | `wait` | `wait(seconds)` | `WaitSeconds` | 等待指定秒数 |
-| 等待与输出 | `wait_until` | `wait_until(condition)` | `WaitUntil` | 等待条件成立 |
-| 等待与输出 | `log` | `log(value)` | `LogMessage` | 写入当前零件的 Vizzy 日志 |
-| 等待与输出 | `display` | `display(value, duration)` | `DisplayMessage` | duration 可省略，默认 7 秒 |
-| 遥测 | `telemetry_start` | `telemetry_start()` | `StartSockets` | 启动遥测 |
-| 遥测 | `telemetry` | `telemetry(field=value)` | `SentSockets` | 按关键字发送一个或多个数值字段 |
-| 事件与流程 | `FlightStart` | `@FlightStart / @FlightStart()` | `Event / FlightStart` | 注册飞行开始事件 |
-| 事件与流程 | `event` | `@event("FlightStart")` | `Event / FlightStart` | 同一事件的显式写法 |
-| 事件与流程 |  | `if condition: … else: …` | `If / ElseIf` | 条件分支 |
-| 事件与流程 |  | `while condition: …` | `While` | 条件循环 |
-| 事件与流程 | `range` | `for i in range(start, stop, step): …` | `While / 标量计数器` | step 必须是非零整数字面量 |
-| 事件与流程 |  | `for item in items: …` | `While / ListOp` | 遍历已声明的列表 |
-| 事件与流程 |  | `break` | `Break` | 退出所在循环 |
-| 自定义函数 |  | `def f(...): … / f(...)` | `CustomInstruction / CallCustomInstruction` | 定义和调用用户函数 |
+| Vizzy 原名 | Python 名称 | 工作簿查询示例 | 类别 + 说明 |
+| --- | --- | --- | --- |
+| `Vector / vec` | `vec` | `game.vector(x, y, z)` | 向量 · 构造 Vizzy 原生三维向量 |
+| `VectorOp / x` | `vec.x` | `game.x(v)` | 向量 · 取 X 分量 |
+| `VectorOp / y` | `vec.y` | `game.y(v)` | 向量 · 取 Y 分量 |
+| `VectorOp / z` | `vec.z` | `game.z(v)` | 向量 · 取 Z 分量 |
+| `VectorOp / dot` | `vec.dot` | `game.dot(a, b)` | 向量 · 两个原生向量的点积 |
+| `BinaryOp / ^` | `np.exp` | `game.exp(x)` | 数学函数 · 计算 e 的 x 次方 |
+| `BinaryOp / max` | `max` | `max(a, b)` | 数学函数 · 取两个值中较大的一个 |
+| `BinaryOp / atan2` | `np.arctan2` | `np.arctan2(y, x)` | 数学函数 · 两个标量输入 |
+| `MathFunction / deg2rad` | `np.deg2rad` | `np.deg2rad(degrees)` | 数学函数 · 角度转弧度 |
+| `MathFunction / sin` | `np.sin` | `np.sin(x)` | 数学函数 · 标量正弦 |
+| `MathFunction / cos` | `np.cos` | `np.cos(x)` | 数学函数 · 标量余弦 |
+| `展开为标量` | `np.array` | `np.array([[1, 2], [3, 4]])` | 数组与矩阵 · 从非空、形状规则的字面量创建定长数组 |
+| `VectorOp / x, y, z` | `np.array` | `np.array(v)` | 数组与矩阵 · 读取一个原生向量并提取三个分量 |
+| `展开为标量` |  | `R.T` | 数组与矩阵 · 转置数组，反转轴的顺序 |
+| `展开为标量乘加` |  | `C = A @ B` | 数组与矩阵 · 支持矩阵乘法及符合形状规则的向量乘法 |
+| `访问展开后的标量` |  | `A[i, j]` | 数组与矩阵 · 使用常量索引，支持负索引 |
+| `BinaryOp / +` |  | `a + b` | 算术运算符 · 加法 |
+| `BinaryOp / -` |  | `a - b` | 算术运算符 · 减法 |
+| `BinaryOp / *` |  | `a * b` | 算术运算符 · 乘法 |
+| `BinaryOp / /` |  | `a / b` | 算术运算符 · 除法 |
+| `BinaryOp / %` |  | `a % b` | 算术运算符 · 取余 |
+| `BinaryOp / ^` |  | `a ** b` | 算术运算符 · 幂运算 |
+| `BinaryOp / -` |  | `-a` | 算术运算符 · 用 0 减去操作数 |
+| `Comparison / =, Not` |  | `a == b / a != b` | 比较与逻辑 · 普通数值比较，文本使用专门的比较逻辑 |
+| `Comparison / l, le, g, ge` |  | `a < b / a <= b / a > b / a >= b` | 比较与逻辑 · 每个比较表达式只能有一个比较符 |
+| `BoolOp / and, or, Not` |  | `a and b / a or b / not a` | 比较与逻辑 · 布尔运算 |
+| `ListOp / length` | `len` | `len(items)` | 列表 · 读取列表长度 |
+| `ListOp / get` |  | `items[0]` | 列表 · 列表索引为非负整数字面量 |
+| `SetList / add` | `append` | `items.append(value)` | 列表 · 向列表末尾追加元素 |
+| `SetList / remove` | `pop` | `items.pop(index)` | 列表 · 删除指定元素，也可把取出的值赋给变量 |
+| `SetList / clear` | `clear` | `items.clear()` | 列表 · 清空列表 |
+| `SetInput` | `Set.Input` | `set_input("throttle", value)` | 飞行控制 · 读取输入的名称在第一张表，写入使用此函数 |
+| `SetTarget` | `Set.Target` | `set_target(name)` | 飞行控制 · 选择导航目标 |
+| `SetTargetHeading` | `Set.TargetHeading` | `set_target_heading("heading", value)` | 飞行控制 · 支持 heading、pitch、pid-pitch、pid-roll |
+| `LockNavSphere` | `Set.NavSphere` | `lock_nav_sphere("Prograde")` | 飞行控制 · 选择导航球锁定方向 |
+| `LockNavSphere / lock-nav-sphere-vector` | `Set.NavVector` | `lock_nav_sphere("Vector", direction)` | 飞行控制 · 传入自定义方向向量 |
+| `SetActivationGroup` | `Set.ActivateGroup` | `activate_group(group, state)` | 飞行控制 · state 可省略，默认 True |
+| `ActivateStage` | `ActivateStage` | `activate_stage()` | 飞行控制 · 激活下一级 |
+| `SetTimeMode` | `Set.TimeMode` | `set_time_mode("Normal")` | 飞行控制 · 设置时间模式，支持 TimeWarp1 到 TimeWarp10 |
+| `WaitSeconds` | `wait` | `wait(seconds)` | 等待与输出 · 等待指定秒数 |
+| `WaitUntil` | `wait_until` | `wait_until(condition)` | 等待与输出 · 等待条件成立 |
+| `LogMessage` | `log` | `log(value)` | 等待与输出 · 写入当前零件的 Vizzy 日志 |
+| `DisplayMessage` | `display` | `display(value, duration)` | 等待与输出 · duration 可省略，默认 7 秒 |
+| `StartSockets` | `telemetry_start` | `telemetry_start()` | 遥测 · 启动遥测 |
+| `SentSockets` | `telemetry` | `telemetry(field=value)` | 遥测 · 按关键字发送一个或多个数值字段 |
+| `Event / FlightStart` | `FlightStart` | `@FlightStart / @FlightStart()` | 事件与流程 · 注册飞行开始事件 |
+| `Event / FlightStart` | `event` | `@event("FlightStart")` | 事件与流程 · 同一事件的显式写法 |
+| `If / ElseIf` |  | `if condition: … else: …` | 事件与流程 · 条件分支 |
+| `While` |  | `while condition: …` | 事件与流程 · 条件循环 |
+| `While / 标量计数器` | `range` | `for i in range(start, stop, step): …` | 事件与流程 · step 必须是非零整数字面量 |
+| `While / ListOp` |  | `for item in items: …` | 事件与流程 · 遍历已声明的列表 |
+| `Break` |  | `break` | 事件与流程 · 退出所在循环 |
+| `CustomInstruction / CallCustomInstruction` |  | `def f(...): … / f(...)` | 自定义函数 · 定义和调用用户函数 |
