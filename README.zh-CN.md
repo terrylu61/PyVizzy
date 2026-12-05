@@ -4,6 +4,8 @@
 
 原生指令风格、选择器取值和按顺序排列的输入，见 [Vizzy 操作示例](docs/vizzy-operations.md)（抓取自 TestVizzy-info.xml）。
 
+查询名称、参数个数和函数用法见 [PyVizzy 与 Vizzy 名称对照](docs/pyvizzy-name-mapping.md)。
+
 PyVizzy v0.1 是一个无第三方依赖的原型编译器，把一个刻意做小的 Python 子集编译成 Juno: New Origins 的 Vizzy XML。它面向「用 VS Code 编辑源码、在终端里编译」的工作流。它**不会**在游戏里执行 Python。
 
 原型输出原生的 `Program` 结构（`Variables`、一条或多条 `Instructions` 线程，以及 `Expressions`），生成确定性的 block ID，并使用带 BOM 的 UTF-8。其中的 XML 拼写已对照公开的 Juno craft 和独立程序样例核对过。
@@ -19,7 +21,7 @@ PyVizzy v0.1 是一个无第三方依赖的原型编译器，把一个刻意做�
 
 ## 支持的 Python 子集
 
-数值表达式支持 `game.exp(x)` 和双参数 `max(a, b)`，函数返回值里同样可用。
+数值表达式支持 `np.exp(x)` 和双参数 `max(a, b)`，函数返回值里同样可用。
 
 - 模块级的数字、字符串、布尔变量声明
 - `@FlightStart`、`@FlightStart()` 或 `@event("FlightStart")`
@@ -33,27 +35,37 @@ PyVizzy v0.1 是一个无第三方依赖的原型编译器，把一个刻意做�
 - `time()`，等价于起飞后经过的时间
 - 部分只读的游戏属性
 
-### 读取游戏数据
+### 读取游戏数据与发送指令
 
-`game.read(...)` 支持 158 个查询。名称区分大小写，部分查询需要额外参数。例如，`game.read("Nav.CraftRight")` 读取载具右轴，`game.read("Part.Mass", 0)` 读取 0 号部件的质量。[完整查询表及参数个数](pyvizzy/queries.py)
+从 `pyvizzy` 导入 Vizzy 查询分组。零参数查询直接读取属性，例如
+`Input.Throttle`。需要参数的查询写成函数调用，例如 `Part.Mass(0)`。
+在 VS Code 里输入 `Input.` 或 `Part.` 可以查看可用名称。
 
-读取油门输入可以写 `game.read("Input.Throttle")`，也可以简写为 `game.throttle`。读取俯仰控制输入用 `game.read("Input.Pitch")`，目前没有 `game.pitch` 简写。若要读取载具当前的俯仰角，用 `game.read("Nav.Pitch")`。
+```python
+from pyvizzy import Altitude, FlightStart, Input, Part, Set, Vel, log, vec
 
-下面列出全部 11 个 `game.xxx` 快捷属性：
+@FlightStart
+def main():
+    height = Altitude.AGL
+    log(height)
+    log(Input.Throttle)
+    log(Part.Mass(0))
+    log(Vel.VerticalVelocity)
+    Set.NavVector(vec(1, 0, 0))
+```
 
-| Python | Vizzy 属性 |
-| --- | --- |
-| `game.time_since_launch` | `Time.TimeSinceLaunch` |
-| `game.total_time` | `Time.TotalTime` |
-| `game.frame_delta_time` | `Time.FrameDeltaTime` |
-| `game.altitude_agl` / `game.altitude_asl` | `Altitude.AGL` / `Altitude.ASL` |
-| `game.surface_velocity` / `game.orbit_velocity` | `Vel.SurfaceVelocity` / `Vel.OrbitVelocity` |
-| `game.vertical_velocity` | `Vel.VerticalSurfaceVelocity` |
-| `game.mass` | `Performance.Mass` |
-| `game.throttle` | `Input.Throttle` |
-| `game.planet` | `Orbit.Planet` |
+用 `Set.Input("throttle", value)` 写入油门，用 `Set.Target(name)` 选择目标，
+用 `Set.TargetHeading("heading", value)` 设置航向，用 `Set.NavSphere("Prograde")`
+锁定导航球方向。`Set.ActivateGroup(8, False)` 关闭第 8 组，`ActivateStage()`
+进入下一级，`Set.TimeMode("Normal")` 恢复正常时间速度。
 
-事件处理器里的赋值会创建私有变量，例如 `height = game.altitude_agl`。两个处理器可以各自独立地使用同名临时变量。像 `airborne = False` 这种共享状态要声明在模块级。私有变量必须在处理器的每条路径上都先赋值再读取。VS Code 的构建任务会把定位好的编译错误显示在 Problems 面板。
+用 `vec(x, y, z)` 构造原生向量，`vec.x(v)`、`vec.y(v)`、`vec.z(v)` 读取
+分量，`vec.dot(a, b)` 计算点积。导入 `numpy as np` 后可用 `np.exp(x)`。
+
+`game.read(...)`、`game.input.throttle`、`game.throttle`、`set_input(...)`、
+`game.vector(...)` 和 `game.exp(...)` 等旧写法仍可使用。
+
+事件处理器里的赋值会创建私有变量，例如 `height = Altitude.AGL`。两个处理器可以各自独立地使用同名临时变量。像 `airborne = False` 这种共享状态要声明在模块级。私有变量必须在处理器的每条路径上都先赋值再读取。VS Code 的构建任务会把定位好的编译错误显示在 Problems 面板。
 
 ## 多文件程序
 
@@ -94,9 +106,9 @@ PyVizzy v0.1 是一个无第三方依赖的原型编译器，把一个刻意做�
 
 ## 快速开始
 
-读取一个测量属性用 `game.read("Nav.CraftHeading")`；要传 block 输入时按原生参数顺序书写：`game.read("Part.Mass", 0)`、`game.read("Part.LocalToPci", 0, game.vector(1, 0, 0))`，或 `game.read("Planet.radius", game.read("Orbit.Planet"))`。
-`game.read("ActivationGroup", 1)` 读取一个激活组。
-TestVizzy-info.xml 里完整且区分大小写的名称与参数个数，见 `pyvizzy/queries.py`。原生游戏向量与编译器使用的定长 NumPy 数组是两回事。
+用 `Nav.CraftHeading` 读取航向。查询参数按 Vizzy 的顺序传入，例如
+`Part.LocalToPci(0, vec(1, 0, 0))` 和 `Planet.radius(Orbit.Planet)`。
+用 `ActivationGroup(1)` 读取激活组状态。原生 Vizzy 向量和定长 NumPy 数组各有自己的操作。
 
 Python 3.9 或更高版本足够；编译器没有运行时依赖。
 
@@ -119,9 +131,9 @@ pyvizzy compile examples/loop_while_counter.py -o counter.xml
 
 | 内容 | 位置 | 规模 |
 | --- | --- | --- |
-| `game.read(...)` 的查询名，以及每个名字的 XML style 和输入个数 | `pyvizzy/queries.py` | 158 条：0 参 74、1 参 81、2 参 3 |
-| 同一份清单的类型存根，供编辑器检查 | `pyvizzy/_game.pyi` | 158 条，参数个数与 `queries.py` 完全一致 |
-| `game.<attribute>` 快捷属性，以及各自读到的 Vizzy 属性 | `pyvizzy/generator.py` 的 `PROPERTY_MAP` | 11 条 |
+| `game.read(...)` 的查询名，以及每个名字的 XML style 和输入个数 | `pyvizzy/queries.py` | 159 条：0 参 75、1 参 81、2 参 3 |
+| 同一份清单的类型存根，供编辑器检查 | `pyvizzy/_game.pyi` | 159 条，参数个数与 `queries.py` 完全一致 |
+| Python 查询名称及对应的 Vizzy 名称 | `pyvizzy/queries.py` 中的 `PYTHON_QUERY_NAMES` | 159 个 |
 | 指令 block 的 tag、style、选择器、有序输入 | [Vizzy 操作示例](docs/vizzy-operations.md) | 抓取自 TestVizzy-info.xml |
 
 `TestVizzy-info.xml` 由游戏导出，不在本仓库；`queries.py` 是它的固化快照。查询名区分大小写。按前缀分组如下：`Planet` 38、`Craft` 26、`Part` 16、`Input` 13、`Nav` 12、`Misc` 9、`Vel` 9、`Orbit` 8、`Atmosphere` 6、`Time` 5、`Fuel` 4、`Target` 4、`Altitude` 2、`Terrain` 2，另有 `ActivationGroup`、`Name`、`Performance`、`Raycast` 各 1 条。
@@ -132,10 +144,10 @@ pyvizzy compile examples/loop_while_counter.py -o counter.xml
 
 | 调用 | 允许的字面量 |
 | --- | --- |
-| `set_input(name, value)` | `roll`、`pitch`、`yaw`、`throttle`、`brake`、`slider1`–`slider4`、`translateForward`、`translateRight`、`translateUp`、`translationMode` |
-| `set_target_heading(property, value)` | `heading`、`pitch`、`pid-pitch`、`pid-roll` |
-| `lock_nav_sphere(indicator)` | `None`、`Prograde`、`Retrograde`、`Target`、`BurnNode`、`Current`；用 `Vector` 时还要再传一个方向 |
-| `set_time_mode(mode)` | `Normal`、`Paused`、`SlowMotion`、`FastForward`、`TimeWarp1`–`TimeWarp10` |
+| `Set.Input(name, value)` | `roll`、`pitch`、`yaw`、`throttle`、`brake`、`slider1`–`slider4`、`translateForward`、`translateRight`、`translateUp`、`translationMode` |
+| `Set.TargetHeading(property, value)` | `heading`、`pitch`、`pid-pitch`、`pid-roll` |
+| `Set.NavSphere(indicator)` | `None`、`Prograde`、`Retrograde`、`Target`、`BurnNode`、`Current`；用 `Vector` 时还要再传一个方向 |
+| `Set.TimeMode(mode)` | `Normal`、`Paused`、`SlowMotion`、`FastForward`、`TimeWarp1`–`TimeWarp10` |
 
 ### 编辑器支持
 

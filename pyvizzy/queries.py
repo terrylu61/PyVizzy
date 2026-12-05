@@ -1,4 +1,6 @@
-"""Read blocks observed in TestVizzy-info.xml: XML style and input count."""
+"""Vizzy query names, XML styles, input counts, and Python property aliases."""
+
+import re
 
 QUERIES = {
     "ActivationGroup": ("ActivationGroup", "activation-group", 1),
@@ -100,6 +102,7 @@ QUERIES = {
     "Part.UnderWater": ("CraftProperty", "part", 1),
     "Part.WetMass": ("CraftProperty", "part", 1),
     "Raycast": ("CraftProperty", "raycast-query", 2),
+    "Performance.Mass": ("CraftProperty", "prop-performance", 0),
     "Performance.MaxActiveEngineThrust": ("CraftProperty", "prop-performance", 0),
     "Target.Name": ("CraftProperty", "prop-name", 0),
     "Target.Planet": ("CraftProperty", "prop-name", 0),
@@ -160,3 +163,37 @@ QUERIES = {
     "Planet.velocity": ("Planet", "planet", 1),
     "Planet.year": ("Planet", "planet", 1),
 }
+
+
+# Existing flat spellings remain valid for older scripts.
+PROPERTY_ALIASES = {
+    "game.time_since_launch": "Time.TimeSinceLaunch",
+    "game.total_time": "Time.TotalTime",
+    "game.frame_delta_time": "Time.FrameDeltaTime",
+    "game.altitude_agl": "Altitude.AGL",
+    "game.altitude_asl": "Altitude.ASL",
+    "game.surface_velocity": "Vel.SurfaceVelocity",
+    "game.orbit_velocity": "Vel.OrbitVelocity",
+    "game.vertical_velocity": "Vel.VerticalSurfaceVelocity",
+    "game.mass": "Performance.Mass",
+    "game.throttle": "Input.Throttle",
+    "game.planet": "Orbit.Planet",
+}
+
+
+def _snake_case(name: str) -> str:
+    words = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", name)
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", words).lower()
+
+
+GROUPED_PROPERTIES = {
+    "game." + ".".join(_snake_case(part) for part in name.split(".")): name
+    for name, (tag, _, count) in QUERIES.items()
+    if tag == "CraftProperty" and count == 0
+}
+
+
+# Public Python names keep Vizzy's casing, with the shorter
+# vertical velocity name mapped to the original XML property.
+PYTHON_QUERY_NAMES = {name: name for name in QUERIES}
+PYTHON_QUERY_NAMES["Vel.VerticalVelocity"] = PYTHON_QUERY_NAMES.pop("Vel.VerticalSurfaceVelocity")

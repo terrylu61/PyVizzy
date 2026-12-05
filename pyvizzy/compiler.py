@@ -9,10 +9,10 @@ import xml.etree.ElementTree as ET
 
 from .errors import CompileError, source_path
 from .socket_defaults import PORT, BUFFER_BYTES
-from .queries import QUERIES
+from .queries import GROUPED_PROPERTIES, PROPERTY_ALIASES, PYTHON_QUERY_NAMES, QUERIES
 from .sibling_imports import merge_sibling_functions
 from .functions import FunctionLowering
-from .generator import PROPERTY_MAP, constant, element, property_element, variable, write_xml, xml_text
+from .generator import constant, element, property_element, variable, write_xml, xml_text
 
 
 BINOPS = {
@@ -26,6 +26,24 @@ CMPOPS = {
     ast.Gt: ("g", "op-gt"), ast.GtE: ("ge", "op-gte"),
 }
 BOOLOPS = {ast.And: ("and", "op-and"), ast.Or: ("or", "op-or")}
+
+CONTROL_ALIASES = {
+    "Set.Input": "set_input",
+    "Set.Target": "set_target",
+    "Set.TargetHeading": "set_target_heading",
+    "Set.NavSphere": "lock_nav_sphere",
+    "Set.ActivateGroup": "activate_group",
+    "Set.TimeMode": "set_time_mode",
+    "ActivateStage": "activate_stage",
+}
+
+VECTOR_CONSTRUCTORS = {"vec", "game.vector"}
+VECTOR_OPERATIONS = {
+    "vec.x": ("x", 1), "game.x": ("x", 1),
+    "vec.y": ("y", 1), "game.y": ("y", 1),
+    "vec.z": ("z", 1), "game.z": ("z", 1),
+    "vec.dot": ("dot", 2), "game.dot": ("dot", 2),
+}
 
 
 @dataclass
@@ -416,77 +434,89 @@ class Compiler:
                 block.append(element("Variable", list="true", local="false", variableName=call.func.value.id))
                 block.extend([self._expr(arg) for arg in call.args])
                 return block
-        if not isinstance(call.func, ast.Name):
+        spelling = self._call_name(call)
+        if (not isinstance(call.func, ast.Name)
+                and spelling not in CONTROL_ALIASES and spelling != "Set.NavVector"):
             raise CompileError("unsupported instruction call", call)
         if call.keywords:
             raise CompileError("keyword arguments are not supported", call)
-        if call.func.id in self.functions:
-            block = self._instruction("CallCustomInstruction", "call-custom-instruction", call=call.func.id)
-            block.extend([self._expr(arg) for arg in call.args])
+        if spelling in self.functions:
+            block = self._instruction("CallCustomInstruction", "call-custom-instruction", call=spelling)
+            block.extend(self._expr(arg) for arg in call.args)
             return block
-        if call.func.id == "wait" and len(call.args) == 1:
+        name = CONTROL_ALIASES.get(spelling, spelling)
+        if name == "wait" and len(call.args) == 1:
             block = self._instruction("WaitSeconds", "wait-seconds")
             block.append(self._expr(call.args[0]))
             return block
-        if call.func.id == "log" and len(call.args) == 1:
+        if name == "log" and len(call.args) == 1:
             block = self._instruction("LogMessage", "log")
             block.append(self._expr(call.args[0]))
             return block
-        if call.func.id == "display" and len(call.args) in (1, 2):
+        if name == "display" and len(call.args) in (1, 2):
             block = self._instruction("DisplayMessage", "display")
             block.append(self._expr(call.args[0]))
             block.append(self._expr(call.args[1]) if len(call.args) == 2 else constant(7))
             return block
-        if call.func.id == "set_target" and len(call.args) == 1:
+        if name == "set_target" and len(call.args) == 1:
             block = self._instruction("SetTarget", "set-target")
             block.append(self._expr(call.args[0]))
             return block
-        if call.func.id == "lock_nav_sphere" and len(call.args) in (1, 2):
-            mode = self._literal_string(call.args[0], "lock_nav_sphere")
+        if spelling == "Set.NavVector":
+            if len(call.args) != 1:
+                raise CompileError("Set.NavVector expects a direction", call)
+            return self._nav_vector(call.args[0])
+        if name == "lock_nav_sphere" and len(call.args) in (1, 2):
+            mode = self._literal_string(call.args[0], spelling)
             if mode == "Vector" and len(call.args) == 2:
-                block = self._instruction("LockNavSphere", "lock-nav-sphere-vector", indicatorType=mode)
-                block.append(self._expr(call.args[1]))
-                return block
+                return self._nav_vector(call.args[1])
             if len(call.args) == 1 and mode in {"None", "Prograde", "Retrograde", "Target", "BurnNode", "Current"}:
                 return self._instruction("LockNavSphere", "lock-nav-sphere", indicatorType=mode)
-            raise CompileError("lock_nav_sphere expects a named indicator, or 'Vector' with a direction", call)
-        if call.func.id == "set_target_heading" and len(call.args) == 2:
-            prop = self._literal_string(call.args[0], "set_target_heading")
+            raise CompileError(f"{spelling} expects a named indicator, or 'Vector' with a direction", call)
+        if name == "set_target_heading" and len(call.args) == 2:
+            prop = self._literal_string(call.args[0], spelling)
             if prop not in {"heading", "pitch", "pid-pitch", "pid-roll"}:
-                raise CompileError("set_target_heading expects 'heading', 'pitch', 'pid-pitch', or 'pid-roll'", call.args[0])
+                raise CompileError(f"{spelling} expects 'heading', 'pitch', 'pid-pitch', or 'pid-roll'", call.args[0])
             block = self._instruction("SetTargetHeading", "set-heading", property=prop)
             block.append(self._expr(call.args[1]))
             return block
-        if call.func.id == "set_input" and len(call.args) == 2:
-            name = self._literal_string(call.args[0], "set_input")
-            if name not in {
+        if name == "set_input" and len(call.args) == 2:
+            channel = self._literal_string(call.args[0], spelling)
+            if channel not in {
                 "roll", "pitch", "yaw", "throttle", "brake",
                 "slider1", "slider2", "slider3", "slider4",
                 "translateForward", "translateRight", "translateUp", "translationMode",
             }:
-                raise CompileError(f"unknown input channel {name!r}", call.args[0])
-            block = self._instruction("SetInput", "set-input", input=name)
+                raise CompileError(f"unknown input channel {channel!r}", call.args[0])
+            block = self._instruction("SetInput", "set-input", input=channel)
             block.append(self._expr(call.args[1]))
             return block
-        if call.func.id == "activate_group":
+        if name == "activate_group":
             if len(call.args) not in (1, 2):
-                raise CompileError("activate_group expects a group and an optional boolean state", call)
+                raise CompileError(f"{spelling} expects a group and an optional boolean state", call)
             block = self._instruction("SetActivationGroup", "set-ag")
             block.append(self._expr(call.args[0]))
             block.append(self._expr(call.args[1]) if len(call.args) == 2 else constant(True))
             return block
-        if call.func.id == "set_time_mode" and len(call.args) == 1:
-            mode = self._literal_string(call.args[0], "set_time_mode")
+        if name == "set_time_mode" and len(call.args) == 1:
+            mode = self._literal_string(call.args[0], spelling)
             if mode not in {"Normal", "Paused", "SlowMotion", "FastForward", *(f"TimeWarp{i}" for i in range(1, 11))}:
                 raise CompileError(f"unknown time mode {mode!r}", call.args[0])
             return self._instruction("SetTimeMode", "set-time-mode", mode=mode)
-        if call.func.id == "activate_stage" and not call.args:
+        if name == "activate_stage" and not call.args:
             return self._instruction("ActivateStage", "activate-stage")
-        if call.func.id == "wait_until" and len(call.args) == 1:
+        if name == "wait_until" and len(call.args) == 1:
             block = self._instruction("WaitUntil", "wait-until")
             block.append(self._expr(call.args[0]))
             return block
+        if spelling in CONTROL_ALIASES:
+            raise CompileError(f"wrong number of arguments for {spelling}", call)
         raise CompileError("expected wait(seconds), log(value), or display(value[, duration])", call)
+
+    def _nav_vector(self, direction: ast.AST) -> ET.Element:
+        block = self._instruction("LockNavSphere", "lock-nav-sphere-vector", indicatorType="Vector")
+        block.append(self._expr(direction))
+        return block
 
     def _literal_string(self, node: ast.AST, caller: str) -> str:
         try:
@@ -549,41 +579,36 @@ class Compiler:
             return self._list_op(node.args[0].id, "length")
         if isinstance(node, ast.Name) and node.id in self.list_names:
             raise CompileError("use len or for to read a list", node)
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "game":
-            if node.func.attr == "exp":
-                if len(node.args) != 1 or node.keywords:
-                    raise CompileError("game.exp expects one positional number", node)
-                result = element("BinaryOp", op="^", style="op-exp")
-                result.extend((constant(math.e), self._expr(node.args[0])))
-                return result
-            if node.func.attr in {"x", "y", "z"} and len(node.args) == 1 and not node.keywords:
-                result = element("VectorOp", op=node.func.attr, style="vec-op-1")
-                result.append(self._expr(node.args[0]))
-                return result
-            if node.func.attr == "dot" and len(node.args) == 2 and not node.keywords:
-                result = element("VectorOp", op="dot", style="vec-op-2")
-                result.extend(self._expr(arg) for arg in node.args)
-                return result
-            if node.func.attr == "vector" and len(node.args) == 3 and not node.keywords:
+        if isinstance(node, ast.Call):
+            spelling = self._call_name(node)
+            if spelling == "game.read":
+                if node.keywords or not node.args or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    raise CompileError("game.read expects a literal query name and positional inputs", node)
+                return self._read_query(node.args[0].value, node.args[1:], node)
+            if spelling in PYTHON_QUERY_NAMES:
+                name = PYTHON_QUERY_NAMES[spelling]
+                if QUERIES[name][2] == 0:
+                    raise CompileError(f"{spelling} is a property and takes no parentheses", node)
+                return self._read_query(name, node.args, node)
+            if spelling in VECTOR_CONSTRUCTORS:
+                if len(node.args) != 3 or node.keywords:
+                    raise CompileError(f"{spelling} expects three positional components", node)
                 result = element("Vector", style="vec")
                 result.extend(self._expr(arg) for arg in node.args)
                 return result
-            if node.func.attr == "read":
-                if node.keywords or not node.args or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
-                    raise CompileError("game.read expects a literal query name and positional inputs", node)
-                name = node.args[0].value
-                if name not in QUERIES:
-                    raise CompileError(f"unknown game query {name!r}", node)
-                tag, style, count = QUERIES[name]
-                if len(node.args) != count + 1:
-                    raise CompileError(f"{name} expects {count} inputs", node)
-                attrs = {"style": style}
-                if tag == "CraftProperty":
-                    attrs["property"] = name
-                elif tag == "Planet":
-                    attrs["op"] = name.split(".", 1)[1]
-                result = element(tag, **attrs)
-                result.extend(self._expr(arg) for arg in node.args[1:])
+            if spelling in VECTOR_OPERATIONS:
+                op, count = VECTOR_OPERATIONS[spelling]
+                if len(node.args) != count or node.keywords:
+                    raise CompileError(f"{spelling} expects {count} positional vector inputs", node)
+                result = element("VectorOp", op=op, style=f"vec-op-{count}")
+                result.extend(self._expr(arg) for arg in node.args)
+                return result
+            namespace, _, member = spelling.partition(".")
+            if spelling == "game.exp" or (namespace in self.numpy_names and member == "exp"):
+                if len(node.args) != 1 or node.keywords:
+                    raise CompileError(f"{spelling} expects one positional number", node)
+                result = element("BinaryOp", op="^", style="op-exp")
+                result.extend((constant(math.e), self._expr(node.args[0])))
                 return result
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name) and node.func.value.id in self.numpy_names
@@ -647,12 +672,38 @@ class Compiler:
             return result
         if isinstance(node, ast.Attribute):
             dotted = self._dotted(node)
-            if dotted in PROPERTY_MAP:
-                return property_element(dotted)
+            if dotted in PYTHON_QUERY_NAMES:
+                name = PYTHON_QUERY_NAMES[dotted]
+                return self._read_query(name, [], node)
+            name = GROUPED_PROPERTIES.get(dotted) or PROPERTY_ALIASES.get(dotted)
+            if name is not None:
+                return property_element(name)
             raise CompileError(f"unknown game property {dotted!r}", node)
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "time" and not node.args:
-            return property_element("game.time_since_launch")
+            return property_element("Time.TimeSinceLaunch")
         raise CompileError(f"unsupported expression: {type(node).__name__}", node)
+
+    def _read_query(self, name: str, args: list[ast.AST], node: ast.AST) -> ET.Element:
+        if name not in QUERIES:
+            raise CompileError(f"unknown game query {name!r}", node)
+        tag, style, count = QUERIES[name]
+        if len(args) != count or (isinstance(node, ast.Call) and node.keywords):
+            raise CompileError(f"{name} expects {count} inputs", node)
+        if tag == "CraftProperty":
+            result = property_element(name)
+        elif tag == "Planet":
+            result = element(tag, style=style, op=name.split(".", 1)[1])
+        else:
+            result = element(tag, style=style)
+        result.extend(self._expr(arg) for arg in args)
+        return result
+
+    def _call_name(self, node: ast.Call) -> str:
+        if isinstance(node.func, ast.Name):
+            return node.func.id
+        if isinstance(node.func, ast.Attribute):
+            return self._dotted(node.func)
+        return ""
 
     def _dotted(self, node: ast.Attribute) -> str:
         pieces = [node.attr]
@@ -660,8 +711,9 @@ class Compiler:
         while isinstance(value, ast.Attribute):
             pieces.append(value.attr)
             value = value.value
-        if isinstance(value, ast.Name):
-            pieces.append(value.id)
+        if not isinstance(value, ast.Name):
+            return ast.unparse(node)
+        pieces.append(value.id)
         return ".".join(reversed(pieces))
 
     def _validate(self, program: ET.Element) -> None:

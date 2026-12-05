@@ -7,6 +7,24 @@ ordinary Python imports pleasant without pretending to simulate the game.
 from typing import Any, Callable, Optional, TypeVar, Union
 
 from ._game import game as game
+from ._game import (
+    Altitude as Altitude,
+    Atmosphere as Atmosphere,
+    Craft as Craft,
+    Fuel as Fuel,
+    Input as Input,
+    Misc as Misc,
+    Name as Name,
+    Nav as Nav,
+    Orbit as Orbit,
+    Part as Part,
+    Performance as Performance,
+    Planet as Planet,
+    Target as Target,
+    Terrain as Terrain,
+    Time as Time,
+    Vel as Vel,
+)
 
 __version__ = "0.1.0"
 
@@ -86,3 +104,52 @@ def telemetry_start():
 
 def telemetry(**fields):
     raise RuntimeError("telemetry is a Vizzy compiler intrinsic")
+
+
+def ActivationGroup(group: int, /) -> bool:
+    """Read the state of a craft activation group."""
+    raise RuntimeError("ActivationGroup() is a compile-time PyVizzy intrinsic")
+
+
+def Raycast(arg1: Any, arg2: Any, /) -> Any:
+    raise RuntimeError("Raycast() is a compile-time PyVizzy intrinsic")
+
+
+class _Set:
+    Input = staticmethod(set_input)
+    Target = staticmethod(set_target)
+    TargetHeading = staticmethod(set_target_heading)
+    NavSphere = staticmethod(lock_nav_sphere)
+    ActivateGroup = staticmethod(activate_group)
+    TimeMode = staticmethod(set_time_mode)
+
+    @staticmethod
+    def NavVector(direction: Any, /) -> None:
+        """Lock the nav sphere to a Vizzy vector."""
+        lock_nav_sphere("Vector", direction)
+
+
+class _Vector:
+    def __call__(self, x: float, y: float, z: float, /) -> Any:
+        raise RuntimeError("vec() is a compile-time PyVizzy intrinsic")
+
+    @staticmethod
+    def x(vector: Any, /) -> float:
+        raise RuntimeError("vec.x() is a compile-time PyVizzy intrinsic")
+
+    @staticmethod
+    def y(vector: Any, /) -> float:
+        raise RuntimeError("vec.y() is a compile-time PyVizzy intrinsic")
+
+    @staticmethod
+    def z(vector: Any, /) -> float:
+        raise RuntimeError("vec.z() is a compile-time PyVizzy intrinsic")
+
+    @staticmethod
+    def dot(a: Any, b: Any, /) -> float:
+        raise RuntimeError("vec.dot() is a compile-time PyVizzy intrinsic")
+
+
+Set = _Set()
+ActivateStage = activate_stage
+vec = _Vector()

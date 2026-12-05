@@ -1,0 +1,159 @@
+Time.TimeSinceLaunch	time_since_launch		game.read("Time.TimeSinceLaunch")	game.time_since_launch / time()	时间	game.time_since_launch	发射以来经过的时间
+Time.FrameDeltaTime	frame_delta_time		game.read("Time.FrameDeltaTime")	game.frame_delta_time	时间	game.frame_delta_time	上一帧耗时
+Time.RealTime	real_time		game.read("Time.RealTime")		时间	game.real_time	
+Time.TotalTime	total_time		game.read("Time.TotalTime")	game.total_time	时间	game.total_time	
+Time.WarpAmount	time_warp		game.read("Time.WarpAmount")		时间	game.time_warp	WarpAmount → time_warp：时间加速倍率
+ActivationGroup	activation_group	1	game.read("ActivationGroup", arg1)		系统	game.activation_group(group)	激活组状态
+Altitude.AGL	altitude_agl		game.read("Altitude.AGL")	game.altitude_agl	高度	game.altitude_agl	离地高度（Above Ground Level）
+Altitude.ASL	altitude_asl		game.read("Altitude.ASL")	game.altitude_asl	高度	game.altitude_asl	海平面高度（Above Sea Level）
+Atmosphere.AirDensity	atmosphere_density		game.read("Atmosphere.AirDensity")		大气	game.atmosphere_density	统一 atmosphere_ 前缀
+Atmosphere.AirPressure	atmosphere_pressure		game.read("Atmosphere.AirPressure")		大气	game.atmosphere_pressure	统一 atmosphere_ 前缀
+Atmosphere.Composition	atmosphere_composition		game.read("Atmosphere.Composition")		大气	game.atmosphere_composition	统一 atmosphere_ 前缀
+Atmosphere.Elements	atmosphere_elements		game.read("Atmosphere.Elements")		大气	game.atmosphere_elements	统一 atmosphere_ 前缀
+Atmosphere.SpeedOfSound	speed_of_sound		game.read("Atmosphere.SpeedOfSound")		大气	game.speed_of_sound	
+Atmosphere.Temperature	atmosphere_temperature		game.read("Atmosphere.Temperature")		大气	game.atmosphere_temperature	统一 atmosphere_ 前缀
+Craft.Altitude	craft_altitude	1	game.read("Craft.Altitude", arg1)		火箭	game.craft_altitude(craft)	指定火箭；自身高度用 altitude_asl
+Craft.Apoapsis	craft_apoapsis	1	game.read("Craft.Apoapsis", arg1)		火箭	game.craft_apoapsis(craft)	
+Craft.ApoapsisTime	craft_apoapsis_time	1	game.read("Craft.ApoapsisTime", arg1)		火箭	game.craft_apoapsis_time(craft)	与 time_to_apoapsis 区分
+Craft.BoundMax	craft_bound_max	1	game.read("Craft.BoundMax", arg1)		火箭	game.craft_bound_max(craft)	沿用 Vizzy 词义：轨道边界
+Craft.BoundMin	craft_bound_min	1	game.read("Craft.BoundMin", arg1)		火箭	game.craft_bound_min(craft)	沿用 Vizzy 词义：轨道边界
+Craft.Destroyed	craft_destroyed	1	game.read("Craft.Destroyed", arg1)		火箭	game.craft_destroyed(craft)	布尔
+Craft.Eccentricity	craft_eccentricity	1	game.read("Craft.Eccentricity", arg1)		火箭	game.craft_eccentricity(craft)	
+Craft.Grounded	craft_grounded	1	game.read("Craft.Grounded", arg1)		火箭	game.craft_grounded(craft)	布尔；自身用 grounded
+Craft.IDToName	craft_id_to_name	1	game.read("Craft.IDToName", arg1)		火箭	game.craft_id_to_name(craft_id)	ID → 名称
+Craft.Inclination	craft_inclination	1	game.read("Craft.Inclination", arg1)		火箭	game.craft_inclination(craft)	
+Craft.IsPlayer	craft_is_player	1	game.read("Craft.IsPlayer", arg1)		火箭	game.craft_is_player(craft)	布尔
+Craft.Mass	craft_mass	1	game.read("Craft.Mass", arg1)		火箭	game.craft_mass(craft)	
+Craft.MeanAnomaly	craft_mean_anomaly	1	game.read("Craft.MeanAnomaly", arg1)		火箭	game.craft_mean_anomaly(craft)	
+Craft.MeanMotion	craft_mean_motion	1	game.read("Craft.MeanMotion", arg1)		火箭	game.craft_mean_motion(craft)	
+Craft.PartCount	craft_part_count	1	game.read("Craft.PartCount", arg1)		火箭	game.craft_part_count(craft)	
+Craft.Periapsis	craft_periapsis	1	game.read("Craft.Periapsis", arg1)		火箭	game.craft_periapsis(craft)	
+Craft.PeriapsisArgument	craft_periapsis_argument	1	game.read("Craft.PeriapsisArgument", arg1)		火箭	game.craft_periapsis_argument(craft)	
+Craft.PeriapsisTime	craft_periapsis_time	1	game.read("Craft.PeriapsisTime", arg1)		火箭	game.craft_periapsis_time(craft)	
+Craft.Period	craft_period	1	game.read("Craft.Period", arg1)		火箭	game.craft_period(craft)	
+Craft.Planet	craft_planet	1	game.read("Craft.Planet", arg1)		火箭	game.craft_planet(craft)	
+Craft.Position	craft_position	1	game.read("Craft.Position", arg1)		火箭	game.craft_position(craft)	
+Craft.RightAscension	craft_right_ascension	1	game.read("Craft.RightAscension", arg1)		火箭	game.craft_right_ascension(craft)	
+Craft.SemiMajorAxis	craft_semi_major_axis	1	game.read("Craft.SemiMajorAxis", arg1)		火箭	game.craft_semi_major_axis(craft)	
+Craft.SemiMinorAxis	craft_semi_minor_axis	1	game.read("Craft.SemiMinorAxis", arg1)		火箭	game.craft_semi_minor_axis(craft)	
+Craft.TrueAnomaly	craft_true_anomaly	1	game.read("Craft.TrueAnomaly", arg1)		火箭	game.craft_true_anomaly(craft)	
+Craft.Velocity	craft_velocity	1	game.read("Craft.Velocity", arg1)		火箭	game.craft_velocity(craft)	
+Fuel.AllStages	total_fuel		game.read("Fuel.AllStages")		燃料	game.total_fuel	AllStages → total_fuel（全部级合计）
+Fuel.Battery	battery		game.read("Fuel.Battery")		燃料	game.battery	电量
+Fuel.FuelInStage	stage_fuel		game.read("Fuel.FuelInStage")		燃料	game.stage_fuel	FuelInStage → stage_fuel（当前级）
+Fuel.Mono	mono		game.read("Fuel.Mono")		燃料	game.mono	单组元推进剂（社区叫法）
+Input.Brake	brake		game.read("Input.Brake")		输入	game.brake	
+Input.Pitch	pitch		game.read("Input.Pitch")		输入	game.pitch	操纵轴；姿态角见 pitch_angle
+Input.Roll	roll		game.read("Input.Roll")		输入	game.roll	
+Input.Slider1	slider_1		game.read("Input.Slider1")		输入	game.slider_1	数字分段：slider_1 … slider_4
+Input.Slider2	slider_2		game.read("Input.Slider2")		输入	game.slider_2	
+Input.Slider3	slider_3		game.read("Input.Slider3")		输入	game.slider_3	
+Input.Slider4	slider_4		game.read("Input.Slider4")		输入	game.slider_4	
+Input.Throttle	throttle		game.read("Input.Throttle")	game.throttle	输入	game.throttle	
+Input.TranslateForward	translate_forward		game.read("Input.TranslateForward")		输入	game.translate_forward	
+Input.TranslateRight	translate_right		game.read("Input.TranslateRight")		输入	game.translate_right	
+Input.TranslateUp	translate_up		game.read("Input.TranslateUp")		输入	game.translate_up	
+Input.TranslationMode	translation_mode		game.read("Input.TranslationMode")		输入	game.translation_mode	
+Input.Yaw	yaw		game.read("Input.Yaw")		输入	game.yaw	
+Misc.CameraPointing	camera_forward		game.read("Misc.CameraPointing")		杂项	game.camera_forward	CameraPointing → camera_forward
+Misc.CameraPosition	camera_position		game.read("Misc.CameraPosition")		杂项	game.camera_position	
+Misc.CameraUp	camera_up		game.read("Misc.CameraUp")		杂项	game.camera_up	
+Misc.Grounded	grounded		game.read("Misc.Grounded")		杂项	game.grounded	自身；他机见 craft_grounded
+Misc.NumStages	stage_count		game.read("Misc.NumStages")		杂项	game.stage_count	NumStages → stage_count
+Misc.PidPitch	pid_pitch		game.read("Misc.PidPitch")		杂项	game.pid_pitch	
+Misc.PidRoll	pid_roll		game.read("Misc.PidRoll")		杂项	game.pid_roll	
+Misc.SolarRadiation	solar_radiation		game.read("Misc.SolarRadiation")		杂项	game.solar_radiation	
+Misc.Stage	current_stage		game.read("Misc.Stage")		杂项	game.current_stage	Stage → current_stage
+Name.Craft	craft_name		game.read("Name.Craft")		命名	game.craft_name	自身火箭名；ID→名见 craft_id_to_name
+Nav.AngleOfAttack	angle_of_attack		game.read("Nav.AngleOfAttack")		导航	game.angle_of_attack	
+Nav.AutopilotPitch	autopilot_pitch		game.read("Nav.AutopilotPitch")		导航	game.autopilot_pitch	
+Nav.BankAngle	bank_angle		game.read("Nav.BankAngle")		导航	game.bank_angle	
+Nav.CraftDirection	craft_forward		game.read("Nav.CraftDirection")		导航	game.craft_forward	机体前向单位向量（无参数）
+Nav.CraftHeading	craft_heading		game.read("Nav.CraftHeading")		导航	game.craft_heading	
+Nav.CraftRight	craft_right		game.read("Nav.CraftRight")		导航	game.craft_right	机体右向单位向量（无参数）
+Nav.CraftUp	craft_up		game.read("Nav.CraftUp")		导航	game.craft_up	机体上向单位向量（无参数）
+Nav.East	east		game.read("Nav.East")		导航	game.east	
+Nav.North	north		game.read("Nav.North")		导航	game.north	
+Nav.Pitch	pitch_angle		game.read("Nav.Pitch")		导航	game.pitch_angle	姿态角；操纵输入见 pitch
+Nav.Position	position		game.read("Nav.Position")		导航	game.position	自身位置
+Nav.SideSlip	side_slip		game.read("Nav.SideSlip")		导航	game.side_slip	SideSlip → side_slip
+Orbit.Apoapsis	apoapsis		game.read("Orbit.Apoapsis")		轨道	game.apoapsis	自身轨道
+Orbit.Eccentricity	eccentricity		game.read("Orbit.Eccentricity")		轨道	game.eccentricity	
+Orbit.Inclination	inclination		game.read("Orbit.Inclination")		轨道	game.inclination	
+Orbit.Periapsis	periapsis		game.read("Orbit.Periapsis")		轨道	game.periapsis	
+Orbit.Period	period		game.read("Orbit.Period")		轨道	game.period	
+Orbit.Planet	planet		game.read("Orbit.Planet")	game.planet	轨道	game.planet	当前所在星球
+Orbit.TimeToApoapsis	time_to_apoapsis		game.read("Orbit.TimeToApoapsis")		轨道	game.time_to_apoapsis	
+Orbit.TimeToPeriapsis	time_to_periapsis		game.read("Orbit.TimeToPeriapsis")		轨道	game.time_to_periapsis	
+Part.Activated	part_activated	1	game.read("Part.Activated", arg1)		零件	game.part_activated(part)	布尔
+Part.Drag	part_drag	1	game.read("Part.Drag", arg1)		零件	game.part_drag(part)	
+Part.DryMass	part_dry_mass	1	game.read("Part.DryMass", arg1)		零件	game.part_dry_mass(part)	
+Part.IDToName	part_id_to_name	1	game.read("Part.IDToName", arg1)		零件	game.part_id_to_name(part_id)	ID → 名称
+Part.LocalToPci	part_local_to_pci	2	game.read("Part.LocalToPci", arg1, arg2)		零件	game.part_local_to_pci(part, vector)	坐标系换算；第二参数为向量
+Part.Mass	part_mass	1	game.read("Part.Mass", arg1)		零件	game.part_mass(part)	
+Part.MaxID	part_max_id	1	game.read("Part.MaxID", arg1)		零件	game.part_max_id(part)	
+Part.MinID	part_min_id	1	game.read("Part.MinID", arg1)		零件	game.part_min_id(part)	
+Part.NameToID	part_name_to_id	1	game.read("Part.NameToID", arg1)		零件	game.part_name_to_id(part_name)	名称 → ID
+Part.PartType	part_type	1	game.read("Part.PartType", arg1)		零件	game.part_type(part)	
+Part.PciToLocal	part_pci_to_local	2	game.read("Part.PciToLocal", arg1, arg2)		零件	game.part_pci_to_local(part, vector)	坐标系换算；第二参数为向量
+Part.Position	part_position	1	game.read("Part.Position", arg1)		零件	game.part_position(part)	
+Part.Temperature	part_temperature	1	game.read("Part.Temperature", arg1)		零件	game.part_temperature(part)	
+Part.ThisID	part_this_id	1	game.read("Part.ThisID", arg1)		零件	game.part_this_id(part)	Vizzy 部件作用域中的当前 ID
+Part.UnderWater	part_underwater	1	game.read("Part.UnderWater", arg1)		零件	game.part_underwater(part)	UnderWater → underwater（拼写）
+Part.WetMass	part_wet_mass	1	game.read("Part.WetMass", arg1)		零件	game.part_wet_mass(part)	
+Performance.Mass	mass		game.mass		性能	game.mass	自身总质量；他机见 craft_mass
+Performance.MaxActiveEngineThrust	max_engine_thrust		game.read("Performance.MaxActiveEngineThrust")		性能	game.max_engine_thrust	精简原名，保留最大推力语义
+Planet.apoapsis	planet_apoapsis	1	game.read("Planet.apoapsis", arg1)		星球	game.planet_apoapsis(planet)	
+Planet.apoapsistime	planet_apoapsis_time	1	game.read("Planet.apoapsistime", arg1)		星球	game.planet_apoapsis_time(planet)	
+Planet.atmosphereComposition	planet_atmosphere_composition	1	game.read("Planet.atmosphereComposition", arg1)		星球	game.planet_atmosphere_composition(planet)	
+Planet.atmosphereDensity	planet_atmosphere_density	1	game.read("Planet.atmosphereDensity", arg1)		星球	game.planet_atmosphere_density(planet)	
+Planet.atmosphereElements	planet_atmosphere_elements	1	game.read("Planet.atmosphereElements", arg1)		星球	game.planet_atmosphere_elements(planet)	
+Planet.atmosphereHeight	planet_atmosphere_height	1	game.read("Planet.atmosphereHeight", arg1)		星球	game.planet_atmosphere_height(planet)	
+Planet.atmosphereScale	planet_atmosphere_scale	1	game.read("Planet.atmosphereScale", arg1)		星球	game.planet_atmosphere_scale(planet)	
+Planet.childPlanets	planet_children	1	game.read("Planet.childPlanets", arg1)		星球	game.planet_children(planet)	childPlanets → children
+Planet.craftids	planet_craft_ids	1	game.read("Planet.craftids", arg1)		星球	game.planet_craft_ids(planet)	craftids → craft_ids
+Planet.crafts	planet_crafts	1	game.read("Planet.crafts", arg1)		星球	game.planet_crafts(planet)	
+Planet.day	planet_day	1	game.read("Planet.day", arg1)		星球	game.planet_day(planet)	
+Planet.eccentricity	planet_eccentricity	1	game.read("Planet.eccentricity", arg1)		星球	game.planet_eccentricity(planet)	
+Planet.hasTerrain	planet_has_terrain	1	game.read("Planet.hasTerrain", arg1)		星球	game.planet_has_terrain(planet)	布尔
+Planet.hydrosphereDensity	planet_hydrosphere_density	1	game.read("Planet.hydrosphereDensity", arg1)		星球	game.planet_hydrosphere_density(planet)	
+Planet.hydrosphereElement	planet_hydrosphere_element	1	game.read("Planet.hydrosphereElement", arg1)		星球	game.planet_hydrosphere_element(planet)	
+Planet.inclination	planet_inclination	1	game.read("Planet.inclination", arg1)		星球	game.planet_inclination(planet)	
+Planet.mass	planet_mass	1	game.read("Planet.mass", arg1)		星球	game.planet_mass(planet)	
+Planet.meananomaly	planet_mean_anomaly	1	game.read("Planet.meananomaly", arg1)		星球	game.planet_mean_anomaly(planet)	
+Planet.meanmotion	planet_mean_motion	1	game.read("Planet.meanmotion", arg1)		星球	game.planet_mean_motion(planet)	
+Planet.parent	planet_parent	1	game.read("Planet.parent", arg1)		星球	game.planet_parent(planet)	
+Planet.periapsis	planet_periapsis	1	game.read("Planet.periapsis", arg1)		星球	game.planet_periapsis(planet)	
+Planet.periapsisargument	planet_periapsis_argument	1	game.read("Planet.periapsisargument", arg1)		星球	game.planet_periapsis_argument(planet)	
+Planet.periapsistime	planet_periapsis_time	1	game.read("Planet.periapsistime", arg1)		星球	game.planet_periapsis_time(planet)	
+Planet.period	planet_period	1	game.read("Planet.period", arg1)		星球	game.planet_period(planet)	
+Planet.radius	planet_radius	1	game.read("Planet.radius", arg1)		星球	game.planet_radius(planet)	
+Planet.rightascension	planet_right_ascension	1	game.read("Planet.rightascension", arg1)		星球	game.planet_right_ascension(planet)	
+Planet.semimajoraxis	planet_semi_major_axis	1	game.read("Planet.semimajoraxis", arg1)		星球	game.planet_semi_major_axis(planet)	
+Planet.semiminoraxis	planet_semi_minor_axis	1	game.read("Planet.semiminoraxis", arg1)		星球	game.planet_semi_minor_axis(planet)	
+Planet.soiradius	planet_soi_radius	1	game.read("Planet.soiradius", arg1)		星球	game.planet_soi_radius(planet)	soiradius → soi_radius
+Planet.solarPosition	planet_solar_position	1	game.read("Planet.solarPosition", arg1)		星球	game.planet_solar_position(planet)	
+Planet.structures	planet_structures	1	game.read("Planet.structures", arg1)		星球	game.planet_structures(planet)	
+Planet.toLatLongAgl	planet_to_lat_long_agl	1	game.read("Planet.toLatLongAgl", arg1)		星球	game.planet_to_lat_long_agl(position)	位置 → 经纬度（AGL）
+Planet.toLatLongAsl	planet_to_lat_long_asl	1	game.read("Planet.toLatLongAsl", arg1)		星球	game.planet_to_lat_long_asl(position)	位置 → 经纬度（ASL）
+Planet.toPosition	planet_to_position	1	game.read("Planet.toPosition", arg1)		星球	game.planet_to_position(lat_long)	经纬度 → 位置
+Planet.toPositionOverSea	planet_to_position_over_sea	1	game.read("Planet.toPositionOverSea", arg1)		星球	game.planet_to_position_over_sea(lat_long)	经纬度 → 海平面位置
+Planet.trueanomaly	planet_true_anomaly	1	game.read("Planet.trueanomaly", arg1)		星球	game.planet_true_anomaly(planet)	
+Planet.velocity	planet_velocity	1	game.read("Planet.velocity", arg1)		星球	game.planet_velocity(planet)	
+Planet.year	planet_year	1	game.read("Planet.year", arg1)		星球	game.planet_year(planet)	
+Raycast	raycast	2	game.read("Raycast", arg1, arg2)		射线	game.raycast(a, b)	两参数含义沿用 Vizzy 原生定义
+Target.Name	target_name		game.read("Target.Name")		目标	game.target_name	
+Target.Planet	target_planet		game.read("Target.Planet")		目标	game.target_planet	
+Target.Position	target_position		game.read("Target.Position")		目标	game.target_position	
+Target.Velocity	target_velocity		game.read("Target.Velocity")		目标	game.target_velocity	
+Terrain.Color	terrain_color	1	game.read("Terrain.Color", arg1)		地形	game.terrain_color(position)	参数为位置
+Terrain.Height	terrain_height	1	game.read("Terrain.Height", arg1)		地形	game.terrain_height(position)	参数为位置
+Vel.Acceleration	acceleration		game.read("Vel.Acceleration")		速度	game.acceleration	
+Vel.AngularVelocity	angular_velocity		game.read("Vel.AngularVelocity")		速度	game.angular_velocity	
+Vel.Drag	drag		game.read("Vel.Drag")		速度	game.drag	自身阻力分量；零件见 part_drag
+Vel.Gravity	gravity		game.read("Vel.Gravity")		速度	game.gravity	
+Vel.LateralSurfaceVelocity	lateral_surface_velocity		game.read("Vel.LateralSurfaceVelocity")		速度	game.lateral_surface_velocity	
+Vel.MachNumber	mach_number		game.read("Vel.MachNumber")		速度	game.mach_number	
+Vel.OrbitVelocity	orbit_velocity		game.read("Vel.OrbitVelocity")	game.orbit_velocity	速度	game.orbit_velocity	
+Vel.SurfaceVelocity	surface_velocity		game.read("Vel.SurfaceVelocity")	game.surface_velocity	速度	game.surface_velocity	
+Vel.VerticalSurfaceVelocity	vertical_velocity		game.read("Vel.VerticalSurfaceVelocity")	game.vertical_velocity	速度	game.vertical_velocity	垂直表面速度；沿用 F 列写法

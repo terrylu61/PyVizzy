@@ -10,20 +10,7 @@ from copy import deepcopy
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-
-PROPERTY_MAP = {
-    "game.time_since_launch": ("Time.TimeSinceLaunch", "prop-time"),
-    "game.total_time": ("Time.TotalTime", "prop-time"),
-    "game.frame_delta_time": ("Time.FrameDeltaTime", "prop-time"),
-    "game.altitude_agl": ("Altitude.AGL", "prop-altitude"),
-    "game.altitude_asl": ("Altitude.ASL", "prop-altitude"),
-    "game.surface_velocity": ("Vel.SurfaceVelocity", "prop-velocity"),
-    "game.orbit_velocity": ("Vel.OrbitVelocity", "prop-velocity"),
-    "game.vertical_velocity": ("Vel.VerticalSurfaceVelocity", "prop-velocity"),
-    "game.mass": ("Performance.Mass", "prop-performance"),
-    "game.throttle": ("Input.Throttle", "prop-input"),
-    "game.planet": ("Orbit.Planet", "prop-name"),
-}
+from .queries import QUERIES
 
 
 def element(tag: str, **attrs) -> ET.Element:
@@ -45,9 +32,9 @@ def variable(name: str) -> ET.Element:
     return element("Variable", list="false", local="false", variableName=name)
 
 
-def property_element(source_name: str) -> ET.Element:
-    prop, style = PROPERTY_MAP[source_name]
-    return element("CraftProperty", property=prop, style=style)
+def property_element(name: str) -> ET.Element:
+    tag, style, _ = QUERIES[name]
+    return element(tag, property=name, style=style)
 
 
 def indent(root: ET.Element, level: int = 0) -> None:

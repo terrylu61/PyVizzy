@@ -5,6 +5,8 @@ English | [简体中文](README.zh-CN.md)
 See the [Vizzy operation samples](docs/vizzy-operations.md) for native
 instruction styles, selector values, and ordered inputs captured from TestVizzy-info.xml.
 
+See the [PyVizzy and Vizzy name mapping](docs/pyvizzy-name-mapping.md) for query names, argument counts, and operation names from the mapping workbook.
+
 PyVizzy v0.1 is a dependency-free prototype compiler from a deliberately small
 Python subset to Juno: New Origins Vizzy XML. It is designed for editing source
 in VS Code and compiling from a terminal. It does **not** execute Python in the
@@ -28,7 +30,7 @@ install and enable both mods in Juno before starting the flight:
 
 ## Supported Python subset
 
-Numeric expressions support `game.exp(x)` and two-argument `max(a, b)`, including in function returns.
+Numeric expressions support `np.exp(x)` (with `import numpy as np`) and two-argument `max(a, b)`, including in function returns.
 
 - Module-level number, string, and boolean variable declarations
 - `@FlightStart`, `@FlightStart()`, or `@event("FlightStart")`
@@ -42,31 +44,39 @@ Numeric expressions support `game.exp(x)` and two-argument `max(a, b)`, includin
 - `time()` as an alias for time since launch
 - Selected read-only game properties
 
-### Reading game data
+### Reading game data and issuing controls
 
-Use `game.read("Query.Name", ...)` to access **158 registered Vizzy queries**.
-For example, `game.read("Nav.CraftRight")` reads an attitude axis,
-`game.read("Target.Name")` reads the target name, and
-`game.read("Part.Mass", 0)` reads the mass of part 0. Query names are
-case-sensitive. The registry lists every supported name and its required
-number of inputs. [Complete query registry](pyvizzy/queries.py)
+Import Vizzy query groups from `pyvizzy`. Read zero-input queries as attributes,
+such as `Input.Throttle`. Call queries that take inputs, such as `Part.Mass(0)`.
+Type `Input.` or `Part.` in VS Code to browse the available names.
 
-For frequent reads, PyVizzy also provides these **11 attribute shortcuts**:
+```python
+from pyvizzy import Altitude, FlightStart, Input, Part, Set, Vel, log, vec
 
-| Python | Vizzy property |
-| --- | --- |
-| `game.time_since_launch` | `Time.TimeSinceLaunch` |
-| `game.total_time` | `Time.TotalTime` |
-| `game.frame_delta_time` | `Time.FrameDeltaTime` |
-| `game.altitude_agl` / `game.altitude_asl` | `Altitude.AGL` / `Altitude.ASL` |
-| `game.surface_velocity` / `game.orbit_velocity` | `Vel.SurfaceVelocity` / `Vel.OrbitVelocity` |
-| `game.vertical_velocity` | `Vel.VerticalSurfaceVelocity` |
-| `game.mass` | `Performance.Mass` |
-| `game.throttle` | `Input.Throttle` |
-| `game.planet` | `Orbit.Planet` |
+@FlightStart
+def main():
+    height = Altitude.AGL
+    log(height)
+    log(Input.Throttle)
+    log(Part.Mass(0))
+    log(Vel.VerticalVelocity)
+    Set.NavVector(vec(1, 0, 0))
+```
+
+Use `Set.Input("throttle", value)` for an input channel, `Set.Target(name)` to
+select a target, `Set.TargetHeading("heading", value)` to set a heading, and
+`Set.NavSphere("Prograde")` to lock onto a named indicator.
+`Set.ActivateGroup(8, False)` turns off activation group 8 and
+`ActivateStage()` advances to the next stage. `Set.TimeMode("Normal")` sets
+normal game speed. For native vectors, use `vec(x, y, z)`, `vec.x(v)`,
+`vec.y(v)`, `vec.z(v)`, and `vec.dot(a, b)`.
+
+Existing spellings such as `game.read("Input.Throttle")`,
+`game.input.throttle`, `game.throttle`, `set_input(...)`, `game.vector(...)`,
+and `game.exp(...)` remain supported.
 
 Assignments in an event handler can introduce private variables, such as
-`height = game.altitude_agl`. Two handlers can use the same temporary name
+`height = Altitude.AGL`. Two handlers can use the same temporary name
 independently. Declare shared state such as `airborne = False` at module level.
 Assign private variables before reading them on every path through the handler.
 The VS Code build task reports located compiler errors in the Problems panel.
@@ -110,14 +120,11 @@ An entry file may only import `from pyvizzy import ...`, `import numpy` (or `imp
 
 ## Quick start
 
-Use `game.read("Nav.CraftHeading")` for a measured property, or pass block
-inputs in native order: `game.read("Part.Mass", 0)`,
-`game.read("Part.LocalToPci", 0, game.vector(1, 0, 0))`, or
-`game.read("Planet.radius", game.read("Orbit.Planet"))`.
-`game.read("ActivationGroup", 1)` reads an activation group.
-The complete case-sensitive names and argument counts from TestVizzy-info.xml
-are in `pyvizzy/queries.py`. Native game vectors are distinct from the
-compiler's fixed-size NumPy arrays.
+Use `Nav.CraftHeading` for a measured property. Pass query inputs in native
+order, as in `Part.LocalToPci(0, vec(1, 0, 0))` and
+`Planet.radius(Orbit.Planet)`. Read an activation group with
+`ActivationGroup(1)`. Native Vizzy vectors and fixed-size NumPy arrays have
+separate operations.
 
 Python 3.9 or newer is sufficient; the compiler has no runtime dependencies.
 
@@ -141,9 +148,9 @@ documentation is generated. These files are the reference:
 
 | What | Where | Size |
 | --- | --- | --- |
-| `game.read(...)` query names, each with its XML style and input count | `pyvizzy/queries.py` | 158: 74 take no input, 81 take one, 3 take two |
-| The same names as type stubs, so an editor can check them | `pyvizzy/_game.pyi` | 158, argument counts identical to `queries.py` |
-| `game.<attribute>` shortcuts and the Vizzy property each reads | `pyvizzy/generator.py`, `PROPERTY_MAP` | 11 |
+| `game.read(...)` query names, each with its XML style and input count | `pyvizzy/queries.py` | 159: 75 take no input, 81 take one, 3 take two |
+| The same names as type stubs, so an editor can check them | `pyvizzy/_game.pyi` | 159, argument counts identical to `queries.py` |
+| Public Python names and their Vizzy equivalents | `pyvizzy/queries.py`, `PYTHON_QUERY_NAMES` | 159 |
 | Instruction blocks: tag, style, selector, ordered inputs | [Vizzy operation samples](docs/vizzy-operations.md) | captured from TestVizzy-info.xml |
 
 `TestVizzy-info.xml` is exported from the game and is not in this repository;
@@ -159,10 +166,10 @@ String arguments accept these values:
 
 | Call | Literal values |
 | --- | --- |
-| `set_input(name, value)` | `roll`, `pitch`, `yaw`, `throttle`, `brake`, `slider1`–`slider4`, `translateForward`, `translateRight`, `translateUp`, `translationMode` |
-| `set_target_heading(property, value)` | `heading`, `pitch`, `pid-pitch`, `pid-roll` |
-| `lock_nav_sphere(indicator)` | `None`, `Prograde`, `Retrograde`, `Target`, `BurnNode`, `Current`; `Vector` also takes a direction |
-| `set_time_mode(mode)` | `Normal`, `Paused`, `SlowMotion`, `FastForward`, `TimeWarp1`–`TimeWarp10` |
+| `Set.Input(name, value)` | `roll`, `pitch`, `yaw`, `throttle`, `brake`, `slider1`–`slider4`, `translateForward`, `translateRight`, `translateUp`, `translationMode` |
+| `Set.TargetHeading(property, value)` | `heading`, `pitch`, `pid-pitch`, `pid-roll` |
+| `Set.NavSphere(indicator)` | `None`, `Prograde`, `Retrograde`, `Target`, `BurnNode`, `Current`. Use `Set.NavVector(direction)` for a vector. |
+| `Set.TimeMode(mode)` | `Normal`, `Paused`, `SlowMotion`, `FastForward`, `TimeWarp1`–`TimeWarp10` |
 
 ### Editor support
 

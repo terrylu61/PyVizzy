@@ -92,6 +92,24 @@ def main():
             with self.subTest(call=call), self.assertRaises(CompileError):
                 compile_source(f"@FlightStart\ndef main():\n    {call}\n")
 
+    def test_new_control_names_emit_the_same_xml_as_original_names(self):
+        pairs = (
+            ('Set.Input("throttle", Input.Throttle)', 'set_input("throttle", game.throttle)'),
+            ('Set.Target("Drone Ship")', 'set_target("Drone Ship")'),
+            ('Set.TargetHeading("heading", 90)', 'set_target_heading("heading", 90)'),
+            ('Set.NavSphere("Prograde")', 'lock_nav_sphere("Prograde")'),
+            ('Set.NavVector(vec(1, 0, 0))', 'lock_nav_sphere("Vector", game.vector(1, 0, 0))'),
+            ('Set.ActivateGroup(8)', 'activate_group(8)'),
+            ('Set.ActivateGroup(8, False)', 'activate_group(8, False)'),
+            ('Set.TimeMode("Normal")', 'set_time_mode("Normal")'),
+            ('ActivateStage()', 'activate_stage()'),
+        )
+        template = "@FlightStart\ndef main():\n    {}\n"
+        for direct, legacy in pairs:
+            with self.subTest(direct=direct):
+                self.assertEqual(compile_source(template.format(direct)).to_xml(),
+                                 compile_source(template.format(legacy)).to_xml())
+
 
 if __name__ == "__main__":
     unittest.main()

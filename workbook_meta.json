@@ -1,0 +1,407 @@
+{
+ "title": "名称对照",
+ "cells": {
+  "B2": "PyVizzy 和 Vizzy 名称对照",
+  "B3": "名称对照",
+  "B5": "请编辑 C 列。初值保留 Vizzy 的原名和大小写。D 列记录现有查询需要的参数数量。",
+  "B6": "Vizzy 原名",
+  "C6": "Python 名称（可编辑）",
+  "D6": "参数数量",
+  "E6": "当前查询写法",
+  "F6": "现有快捷写法"
+ },
+ "freeze": "A7",
+ "auto_filter": "None",
+ "col_widths": {
+  "A": 2.83203125,
+  "B": 32.5,
+  "C": 34.380001068115234,
+  "D": 11.5,
+  "E": 51.25,
+  "F": 24.0
+ },
+ "row_heights": {
+  "2": 23.0,
+  "5": 21.0,
+  "6": 14.0,
+  "7": 14.0,
+  "8": 14.0,
+  "9": 14.0,
+  "10": 14.0,
+  "11": 14.0,
+  "12": 14.0,
+  "13": 14.0,
+  "14": 14.0,
+  "15": 14.0,
+  "16": 14.0,
+  "17": 14.0,
+  "18": 14.0,
+  "19": 14.0,
+  "20": 14.0,
+  "21": 14.0,
+  "22": 14.0,
+  "23": 14.0,
+  "24": 14.0,
+  "25": 14.0,
+  "26": 14.0,
+  "27": 14.0,
+  "28": 14.0,
+  "29": 14.0,
+  "30": 14.0,
+  "31": 14.0,
+  "32": 14.0,
+  "33": 14.0,
+  "34": 14.0,
+  "35": 14.0,
+  "36": 14.0,
+  "37": 14.0,
+  "38": 14.0,
+  "39": 14.0,
+  "40": 14.0,
+  "41": 14.0,
+  "42": 14.0,
+  "43": 14.0,
+  "44": 14.0,
+  "45": 14.0,
+  "46": 14.0,
+  "47": 14.0,
+  "48": 14.0,
+  "49": 14.0,
+  "50": 14.0,
+  "51": 14.0,
+  "52": 14.0,
+  "53": 14.0,
+  "54": 14.0,
+  "55": 14.0,
+  "56": 14.0,
+  "57": 14.0,
+  "58": 14.0,
+  "59": 14.0,
+  "60": 14.0,
+  "61": 14.0,
+  "62": 14.0,
+  "63": 14.0,
+  "64": 14.0,
+  "65": 14.0,
+  "66": 14.0,
+  "67": 14.0,
+  "68": 14.0,
+  "69": 14.0,
+  "70": 14.0,
+  "71": 14.0,
+  "72": 14.0,
+  "73": 14.0,
+  "74": 14.0,
+  "75": 14.0,
+  "76": 14.0,
+  "77": 14.0,
+  "78": 14.0,
+  "79": 14.0,
+  "80": 14.0,
+  "81": 14.0,
+  "82": 14.0,
+  "83": 14.0,
+  "84": 14.0,
+  "85": 14.0,
+  "86": 14.0,
+  "87": 14.0,
+  "88": 14.0,
+  "89": 14.0,
+  "90": 14.0,
+  "91": 14.0,
+  "92": 14.0,
+  "93": 14.0,
+  "94": 14.0,
+  "95": 14.0,
+  "96": 14.0,
+  "97": 14.0,
+  "98": 14.0,
+  "99": 14.0,
+  "100": 14.0,
+  "101": 14.0,
+  "102": 14.0,
+  "103": 14.0,
+  "104": 14.0,
+  "105": 14.0,
+  "106": 14.0,
+  "107": 14.0,
+  "108": 14.0,
+  "109": 14.0,
+  "110": 14.0,
+  "111": 14.0,
+  "112": 14.0,
+  "113": 14.0,
+  "114": 14.0,
+  "115": 14.0,
+  "116": 14.0,
+  "117": 14.0,
+  "118": 14.0,
+  "119": 14.0,
+  "120": 14.0,
+  "121": 14.0,
+  "122": 14.0,
+  "123": 14.0,
+  "124": 14.0,
+  "125": 14.0,
+  "126": 14.0,
+  "127": 14.0,
+  "128": 14.0,
+  "129": 14.0,
+  "130": 14.0,
+  "131": 14.0,
+  "132": 14.0,
+  "133": 14.0,
+  "134": 14.0,
+  "135": 14.0,
+  "136": 14.0,
+  "137": 14.0,
+  "138": 14.0,
+  "139": 14.0,
+  "140": 14.0,
+  "141": 14.0,
+  "142": 14.0,
+  "143": 14.0,
+  "144": 14.0,
+  "145": 14.0,
+  "146": 14.0,
+  "147": 14.0,
+  "148": 14.0,
+  "149": 14.0,
+  "150": 14.0,
+  "151": 14.0,
+  "152": 14.0,
+  "153": 14.0,
+  "154": 14.0,
+  "155": 14.0,
+  "156": 14.0,
+  "157": 14.0,
+  "158": 14.0,
+  "159": 14.0,
+  "160": 14.0,
+  "161": 14.0,
+  "162": 14.0,
+  "163": 14.0,
+  "164": 14.0,
+  "165": 14.0
+ },
+ "data_validations": [],
+ "cond_fmt": [],
+ "styles": {
+  "B2": {
+   "font": {
+    "name": "Helvetica Neue",
+    "sz": 14.0,
+    "b": true,
+    "color": "FF233B50"
+   },
+   "fill": "00000000",
+   "fill_type": null,
+   "align": {
+    "h": null,
+    "v": "center",
+    "wrap": null
+   },
+   "border": "thin",
+   "numfmt": "General"
+  },
+  "B3": {
+   "font": {
+    "name": "Helvetica Neue",
+    "sz": 10.0,
+    "b": false,
+    "color": "FF566C7D"
+   },
+   "fill": "00000000",
+   "fill_type": null,
+   "align": {
+    "h": null,
+    "v": "center",
+    "wrap": null
+   },
+   "border": null,
+   "numfmt": "General"
+  },
+  "B5": {
+   "font": {
+    "name": "Helvetica Neue",
+    "sz": 10.0,
+    "b": false,
+    "color": "FF566C7D"
+   },
+   "fill": "00000000",
+   "fill_type": null,
+   "align": {
+    "h": null,
+    "v": "center",
+    "wrap": null
+   },
+   "border": null,
+   "numfmt": "General"
+  },
+  "B6": {
+   "font": {
+    "name": "Helvetica Neue",
+    "sz": 10.0,
+    "b": true,
+    "color": "FF233B50"
+   },
+   "fill": "FFE9EFF3",
+   "fill_type": "solid",
+   "align": {
+    "h": "center",
+    "v": "center",
+    "wrap": null
+   },
+   "border": null,
+   "numfmt": "General"
+  },
+  "C6": {
+   "font": {
+    "name": "Helvetica Neue",
+    "sz": 10.0,
+    "b": true,
+    "color": "FF233B50"
+   },
+   "fill": "FFE8F3FA",
+   "fill_type": "solid",
+   "align": {
+    "h": "center",
+    "v": "center",
+    "wrap": null
+   },
+   "border": null,
+   "numfmt": "General"
+  },
+  "C7": {
+   "font": {
+    "name": "Helvetica Neue",
+    "sz": 10.0,
+    "b": false,
+    "color": "FF225982"
+   },
+   "fill": "FFE8F3FA",
+   "fill_type": "solid",
+   "align": {
+    "h": null,
+    "v": "center",
+    "wrap": null
+   },
+   "border": null,
+   "numfmt": "@"
+  },
+  "C8": {
+   "font": {
+    "name": "Helvetica Neue",
+    "sz": 10.0,
+    "b": false,
+    "color": "FF225982"
+   },
+   "fill": "FFE8F3FA",
+   "fill_type": "solid",
+   "align": {
+    "h": null,
+    "v": "center",
+    "wrap": null
+   },
+   "border": null,
+   "numfmt": "@"
+  },
+  "B7": {
+   "font": {
+    "name": "Helvetica Neue",
+    "sz": 10.0,
+    "b": false,
+    "color": "FF233B50"
+   },
+   "fill": "00000000",
+   "fill_type": null,
+   "align": {
+    "h": null,
+    "v": "center",
+    "wrap": null
+   },
+   "border": null,
+   "numfmt": "General"
+  },
+  "D7": {
+   "font": {
+    "name": "Helvetica Neue",
+    "sz": 10.0,
+    "b": false,
+    "color": "FF233B50"
+   },
+   "fill": "00000000",
+   "fill_type": null,
+   "align": {
+    "h": "center",
+    "v": "center",
+    "wrap": null
+   },
+   "border": null,
+   "numfmt": "0"
+  },
+  "E7": {
+   "font": {
+    "name": "Helvetica Neue",
+    "sz": 10.0,
+    "b": false,
+    "color": "FF233B50"
+   },
+   "fill": "00000000",
+   "fill_type": null,
+   "align": {
+    "h": null,
+    "v": "center",
+    "wrap": null
+   },
+   "border": null,
+   "numfmt": "General"
+  },
+  "F7": {
+   "font": {
+    "name": "Helvetica Neue",
+    "sz": 10.0,
+    "b": false,
+    "color": "FF233B50"
+   },
+   "fill": "00000000",
+   "fill_type": null,
+   "align": {
+    "h": null,
+    "v": "center",
+    "wrap": null
+   },
+   "border": null,
+   "numfmt": "General"
+  }
+ },
+ "hidden_cols": [],
+ "C_values_sample": [
+  "Time.TimeSinceLaunch",
+  "Time.FrameDeltaTime",
+  "Time.RealTime",
+  "Time.TotalTime",
+  "Time.WarpAmount",
+  "ActivationGroup",
+  "Altitude.AGL",
+  "Altitude.ASL",
+  "Atmosphere.AirDensity",
+  "Atmosphere.AirPressure",
+  "Atmosphere.Composition",
+  "Atmosphere.Elements",
+  "Atmosphere.SpeedOfSound",
+  "Atmosphere.Temperature",
+  "Craft.Altitude",
+  "Craft.Apoapsis",
+  "Craft.ApoapsisTime",
+  "Craft.BoundMax",
+  "Craft.BoundMin",
+  "Craft.Destroyed",
+  "Craft.Eccentricity",
+  "Craft.Grounded",
+  "Craft.IDToName"
+ ],
+ "C_style_types": {
+  "(10.0, 'FF225982', 'solid', 'FFE8F3FA')": 159
+ }
+}
