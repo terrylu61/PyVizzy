@@ -13,13 +13,13 @@ from pyvizzy.compiler import compile_source
 from pyvizzy.errors import CompileError
 
 
-def replay(program, properties=None):
+def replay(program, properties=None, *, event_index=0):
     state = {v.get("name"): [] if v.find("Items") is not None else int(v.get("number")) for v in program.find("Variables")}
     threads = program.findall("Instructions")
     functions = {t[0].get("name"): t for t in threads if t[0].tag == "CustomInstruction"}
     output = []
     ops = {"+": operator.add, "*": operator.mul, "%": operator.mod, "/": operator.truediv,
-           "l": operator.lt, "le": operator.le, "-": operator.sub, "=": operator.eq}
+           "l": operator.lt, "le": operator.le, "g": operator.gt, "-": operator.sub, "=": operator.eq}
 
     def value(node, frame):
         if node.tag == "ListOp":
@@ -44,7 +44,11 @@ def replay(program, properties=None):
         if node.tag == "Constant":
             if "text" in node.attrib:
                 return node.attrib["text"]
-            return int(node.attrib["number"])
+            number = node.attrib["number"]
+            try:
+                return int(number)
+            except ValueError:
+                return float(number)
         if node.tag in ("BinaryOp", "Comparison"):
             return ops[node.attrib["op"]](value(node[0], frame), value(node[1], frame))
         raise AssertionError(node.tag)
@@ -99,7 +103,7 @@ def replay(program, properties=None):
             else:
                 raise AssertionError(block.tag)
 
-    event, = [t for t in threads if t[0].get("event") == "FlightStart"]
+    event = [t for t in threads if t[0].get("event") == "FlightStart"][event_index]
     run(event[1:], {})
     return output, state
 

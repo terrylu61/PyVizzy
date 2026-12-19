@@ -71,7 +71,22 @@ select a target, `Set.TargetHeading("heading", value)` to set a heading, and
 normal game speed. For native vectors, use `vec(x, y, z)`, `vec.x(v)`,
 `vec.y(v)`, `vec.z(v)`, and `vec.dot(a, b)`.
 
-Use `v1 + v2` and `v1 - v2` to add and subtract native Vizzy vectors component by component.
+### Native vector operations
+
+| Expression | Result |
+| --- | --- |
+| `vec(x, y, z)` | Construct a 3D vector. |
+| `vec.x(v)`, `vec.y(v)`, `vec.z(v)` | Read a component. |
+| `a + b`, `a - b`, `-a` | Component-wise addition, subtraction, and negation. |
+| `s * v`, `v * s`, `v / s` | Scale by a scalar. Use a nonzero divisor. |
+| `vec.norm(v)` | Normalize a nonzero vector. |
+| `vec.length(v)` | Return the vector's Euclidean length. |
+| `vec.angle(a, b)` | Angle in degrees. |
+| `vec.clamp(v, limit)` | Cap the length at a number or another vector’s length. |
+| `vec.dot(a, b)` | Scalar dot product. |
+| `vec.cross(a, b)` | Vector cross product. |
+| `vec.dist(a, b)` | Euclidean distance. |
+| `vec.min(a, b)` | Component-wise minimum. |
 
 ```python
 from pyvizzy import FlightStart, log, vec
@@ -82,6 +97,7 @@ def main():
     v2 = vec(4, 5, 6)
     log(v1 + v2)  # (5, 7, 9)
     log(v2 - v1)  # (3, 3, 3)
+    log((3 * vec(1, 0, 0) + 4 * vec(0, 1, 0)) / 5)  # (0.6, 0.8, 0)
 ```
 
 Existing spellings such as `game.read("Input.Throttle")`,
@@ -96,16 +112,29 @@ The VS Code build task reports located compiler errors in the Problems panel.
 
 ## Multi-file programs
 
-Bind the entry file, for example [import_sibling_function.py](examples/multi_file/import_sibling_function.py). It can import named functions from sibling files with `from arithmetic import twice`. Each build rereads the helper files and emits one Vizzy program. Helper files may contain ordinary functions, calls to other functions in the same file, and imports from `pyvizzy`. Keep event handlers and global declarations in the entry file. Function names share one namespace.
+Bind the entry file. Local modules in the same directory can export ordinary
+functions and scalar literal constants. Use `from arithmetic import twice`,
+`from arithmetic import twice as double`, or `import arithmetic as math_helpers`.
+Helpers can import other local modules, and two modules may define the same
+function name. Builds read the source files without executing them and emit one
+Vizzy program. Keep event handlers and mutable shared state in the entry file.
+Circular, package, relative, and star imports are unsupported.
 
-An entry file may only import `from pyvizzy import ...`, `import numpy` (or `import numpy as np`), and named sibling functions (`from arithmetic import twice`). Everything else is rejected with a located compile error:
+The [filter and PID example](examples/control_math/filter_and_pid.py) uses
+the same pure functions from two events. Each event keeps its own filtered
+value, bounded integral, and previous error.
 
-- package imports — `from pkg.mod import x`
-- relative imports — `from .mod import x`
-- aliases — `from mod import x as y`, or `import mod as m`
-- star imports — `from mod import *`
-- importing a sibling file that does not exist
-- imports between helper files
+The reusable [controller functions](examples/control_math/controllers.py)
+expose `low_pass`, `pid_integral`, and `pid_output`. Pass the sample interval
+and filter time constant in seconds. Each step updates the filtered value and
+the bounded integral, then computes the output using the previous error and
+saves the current error for the next step. The demo logs both channels.
+Its [scalar helpers](examples/control_math/scalar_math.py) include `clamp`,
+`rate_limit`, `wrap_angle`, `lerp`, and `deadband`.
+
+```console
+python -m pyvizzy compile examples/control_math/filter_and_pid.py -o examples/generated/filter_and_pid.xml
+```
 
 ## Example programs
 
@@ -114,6 +143,7 @@ An entry file may only import `from pyvizzy import ...`, `import numpy` (or `imp
 | [Counter](examples/loop_while_counter.py) | An event-local variable, a loop, and three local log entries |
 | [Functions](examples/functions_nested_calls.py) | A function returning a value and an instruction logging the sum |
 | [Multiple files](examples/multi_file/import_sibling_function.py) | A helper imported into the entry file |
+| [Filter and PID](examples/control_math/filter_and_pid.py) | Two events reuse the same functions and keep independent state |
 | [Rolling altitude](examples/list_rolling_mean_altitude.py) | A list of recent samples |
 | [Matrix rotation](examples/matrix_rotate_vector.py) | A quarter turn applied to a vector |
 | [Batched matrix multiplication](examples/matrix_batched_product.py) | Apply two 2×4 matrices to the same four-component vector |
@@ -235,6 +265,10 @@ the system language.
 1. Enable both [required telemetry mods](#required-game-mods). In your script,
    call `telemetry_start()` once, then call `telemetry(...)` for each sample.
    Use the same named numeric fields in the same order throughout the flight.
+   The first sample and every 32 samples thereafter send a separate header.
+   Use one FlightStart thread to publish telemetry.
+   Data frames contain values in header order. The recorder also reads legacy
+   PV1 frames and waits for the next header if connected mid-flight.
    See [the working example](examples/telemetry_record_altitude.py).
 2. Click **Save and write to craft** (**保存并写入 craft** in the Chinese
    window). When the compiled program sends telemetry, the binding window
@@ -383,7 +417,10 @@ Compile it with `python -m pyvizzy compile examples/functions_nested_calls.py -o
 This mapping follows the two-parameter custom instruction in TestVizzy.
 In-game execution of the generated function demo is pending.
 
-Multiple FlightStart handlers can call separate groups of functions. Each custom function must belong to at most one handler’s call graph, and calls must be acyclic.
+Multiple FlightStart handlers can call the same pure scalar function. The
+compiler gives each handler its own function storage and return slots.
+Functions with side effects or shared-state access require a single owner.
+Calls must be acyclic.
 Assignments in custom functions create function-private storage. Initialize each
 local on every path before reading it. Use `global name` to update a shared
 module variable. Parameters remain read-only. See `examples/functions_local_scope.py`.

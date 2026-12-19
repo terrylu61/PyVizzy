@@ -183,7 +183,7 @@ ROWS = [
     ("Target.Velocity", "target_velocity", "目标", "", ""),
 
     ("Terrain.Color", "terrain_color", "地形", "position", "参数为位置"),
-    ("Terrain.Height", "terrain_height", "地形", "position", "参数为位置"),
+    ("Terrain.Height", "terrain_height", "地形", "lat_long", "参数为纬度、经度向量"),
 
     ("Vel.Acceleration", "acceleration", "速度", "", ""),
     ("Vel.AngularVelocity", "angular_velocity", "速度", "", ""),

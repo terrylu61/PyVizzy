@@ -42,17 +42,21 @@ def run(project, language="auto"):
         recording.set(s["recorder_stopped"])
         stop_button.configure(state="disabled")
 
-    def monitor(process, output):
+    def monitor(process, output, error_output):
         if worker is not process:
             return
         code = process.poll()
         if code is None:
             active = output.exists() and output.stat().st_size > 0
             recording.set((s["recorder_active"] if active else s["recorder_waiting"]) + output.name)
-            root.after(500, monitor, process, output)
+            root.after(500, monitor, process, output, error_output)
         else:
             recording.set((s["recorder_done"] if code == 0 else s["recorder_failed"]) + output.name)
             stop_button.configure(state="disabled")
+            if code != 0:
+                detail = error_output.read_text(encoding="utf-8", errors="replace").strip()
+                if detail:
+                    messagebox.showerror(s["error_title"], f"{output.name}\n\n{detail}", parent=root)
 
     def start_recording(craft_path):
         nonlocal worker, recording_path
@@ -64,14 +68,16 @@ def run(project, language="auto"):
         directory = project.parent / "telemetry"
         directory.mkdir(exist_ok=True)
         output = directory / f"{craft_path.stem}_{stamp}.csv"
-        worker = subprocess.Popen(
-            [sys.executable, "-m", "pyvizzy", "record", "--wait", "-o", str(output)],
-            cwd=Path(__file__).resolve().parents[1],
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
+        error_output = output.with_suffix(".recorder.log")
+        with error_output.open("xb") as errors:
+            worker = subprocess.Popen(
+                [sys.executable, "-X", "utf8", "-m", "pyvizzy", "record", "--wait", "-o", str(output)],
+                cwd=Path(__file__).resolve().parents[1], stderr=errors,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
         recording_path = craft_path
         stop_button.configure(state="normal")
-        monitor(worker, output)
+        monitor(worker, output, error_output)
 
     def scan():
         labels.clear()

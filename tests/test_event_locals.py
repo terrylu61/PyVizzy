@@ -37,4 +37,6 @@ def second():
             with self.assertRaises(CompileError) as ctx:
                 compile_source("from score import score\n@FlightStart\ndef start():\n    log(score())",
                                filename=str(path.with_name("main.py")))
-            self.assertIn(f"{path}:2:12:", str(ctx.exception))
+            reported_path, _, message = str(ctx.exception).partition(":2:12: ")
+            self.assertEqual(Path(reported_path), path)
+            self.assertEqual(message, "unknown variable 'misspelled'")

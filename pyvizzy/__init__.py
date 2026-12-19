@@ -146,6 +146,11 @@ class _Vector:
         raise RuntimeError("vec.z() is a compile-time PyVizzy intrinsic")
 
     @staticmethod
+    def length(vector: Any, /) -> float:
+        """Return the Euclidean length of a vector."""
+        raise RuntimeError("vec.length() is a compile-time PyVizzy intrinsic")
+
+    @staticmethod
     def norm(vector: Any, /) -> Any:
         """Normalize a vector to unit length."""
         raise RuntimeError("vec.norm() is a compile-time PyVizzy intrinsic")

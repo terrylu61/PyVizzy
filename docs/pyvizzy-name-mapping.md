@@ -180,6 +180,7 @@
 | `VectorOp / z` | `vec.z` | `game.z(v)` | 向量 · 取 Z 分量 |
 | `VectorOp / dot` | `vec.dot` | `game.dot(a, b)` | 向量 · 两个原生向量的点积 |
 | `VectorOp / norm` | `vec.norm` | `vec.norm(v)` | 向量 · 归一化为单位向量 |
+| `VectorOp / length` | `vec.length` | `vec.length(v)` | 向量 · 返回欧氏长度 |
 | `VectorOp / angle` | `vec.angle` | `vec.angle(a, b)` | 向量 · 返回夹角，单位为度 |
 | `VectorOp / clamp` | `vec.clamp` | `vec.clamp(v, limit)` | 向量 · 限制模长，`limit` 可为数值或提供模长的向量 |
 | `VectorOp / cross` | `vec.cross` | `vec.cross(a, b)` | 向量 · 计算叉积 |

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+from copy import deepcopy
 import math
 from .affine import lower_affine
 from dataclasses import dataclass
@@ -43,6 +44,7 @@ VECTOR_OPERATIONS = {
     "vec.y": ("y", 1), "game.y": ("y", 1),
     "vec.z": ("z", 1), "game.z": ("z", 1),
     "vec.norm": ("norm", 1),
+    "vec.length": ("length", 1),
     "vec.angle": ("angle", 2),
     "vec.clamp": ("clamp", 2),
     "vec.cross": ("cross", 2),
@@ -107,6 +109,7 @@ class Compiler:
         self.used_names.update(n.arg for n in ast.walk(tree) if isinstance(n, ast.arg))
         self.list_names = set()
         self.telemetry_list = None
+        self.telemetry_fields = None
         for fn in tree.body:
             if isinstance(fn, ast.FunctionDef) and ast.get_docstring(fn, clean=False) is not None:
                 fn.body = fn.body[1:] or [ast.copy_location(ast.Pass(), fn)]
@@ -155,9 +158,11 @@ class Compiler:
                     and node.func.id in self.functions}
 
         shared_names = set(self.globals)
+        original_functions = deepcopy(self.functions)
         owners = {}
         event_lowerings = {}
         default_lowering = None
+        telemetry_owner = None
         for _, event_function in handlers:
             reachable = set()
             pending = list(direct_calls(event_function))
@@ -166,11 +171,34 @@ class Compiler:
                 if name in reachable:
                     continue
                 reachable.add(name)
-                pending.extend(direct_calls(self.functions[name]))
-            for name in reachable:
-                if name in owners:
-                    raise CompileError("custom functions require one FlightStart handler to own each function; "
-                                       + name + " is shared across threads", event_function)
+                pending.extend(direct_calls(original_functions[name]))
+            if any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                   and node.func.id in {"telemetry", "telemetry_start"}
+                   for fn in [event_function, *(original_functions[name] for name in reachable)]
+                   for node in ast.walk(fn)):
+                if telemetry_owner is not None:
+                    raise CompileError("telemetry requires a single FlightStart thread", event_function)
+                telemetry_owner = event_function
+            duplicates = reachable & owners.keys()
+            if duplicates:
+                replacements = {}
+                for name in sorted(duplicates):
+                    fn = original_functions[name]
+                    if not self._pure_thread_function(fn):
+                        raise CompileError(f"{name} is shared across threads and is not a pure scalar function", event_function)
+                    alias = f"__pv_thread_{name}"
+                    while alias in self.used_names or alias in self.functions:
+                        alias += "_"
+                    replacements[name] = alias
+                    clone = deepcopy(fn)
+                    clone.name = alias
+                    self.functions[alias] = clone
+                reachable -= duplicates
+                reachable.update(replacements.values())
+                for fn in [event_function, *(self.functions[name] for name in reachable)]:
+                    for node in ast.walk(fn):
+                        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                            node.func.id = replacements.get(node.func.id, node.func.id)
             lowering = FunctionLowering(tree, self.functions, self.globals) if reachable else None
             event_lowerings[event_function] = lowering
             if lowering is not None and default_lowering is None:
@@ -409,32 +437,77 @@ class Compiler:
             raise CompileError("list index must be a non-negative integer literal", index)
         return constant(index.value + 1)
 
+    def _pure_thread_function(self, fn):
+        locals_ = {arg.arg for arg in fn.args.args}
+        locals_.update(node.id for node in ast.walk(fn)
+                       if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store))
+        math_names = {"abs", "min", "max", "range"}
+        for node in ast.walk(fn):
+            if isinstance(node, (ast.Global, ast.Nonlocal, ast.Subscript)):
+                return False
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
+                return False
+            if isinstance(node, ast.Call):
+                func = node.func
+                if isinstance(func, ast.Name) and (func.id in math_names or func.id in self.functions):
+                    continue
+                if (isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name)
+                        and func.value.id in self.numpy_names and func.attr in NUMPY_MATH_FUNCTIONS):
+                    continue
+                return False
+            if (isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
+                    and node.id not in locals_ and node.id not in math_names
+                    and node.id not in self.functions and node.id not in self.numpy_names):
+                return False
+        return True
+
     def _telemetry(self, call, parent):
         if call.args or not call.keywords or any(k.arg is None for k in call.keywords):
             raise CompileError("use telemetry(field=value, ...) with numeric fields", call)
-        if self.telemetry_list is None:
-            name = "__pv_telemetry"
-            while name in self.used_names or name in self.globals:
-                name += "_"
-            self.telemetry_list = name
-            self.globals[name] = []
-            self.list_names.add(name)
+        fields = tuple(field.arg for field in call.keywords)
+        if any(name in {"PV1BEGIN", "PV1END", "PV2HEAD", "PV2DATA"} for name in fields):
+            raise CompileError("telemetry field name conflicts with a frame marker", call)
+        if self.telemetry_fields is None:
+            self.telemetry_fields = fields
+            for base, initial in (("__pv_telemetry", []), ("__pv_telemetry_count", 0)):
+                name = base
+                while name in self.used_names or name in self.globals:
+                    name += "_"
+                self.globals[name] = initial
+                if isinstance(initial, list):
+                    self.telemetry_list = name
+                    self.list_names.add(name)
+                else:
+                    self.telemetry_count = name
+        if fields != self.telemetry_fields:
+            raise CompileError("telemetry calls must use the same fields in the same order", call)
         def ref():
             return element("Variable", list="true", local="false", variableName=self.telemetry_list)
-        clear = self._instruction("SetList", "list-clear", op="clear")
-        clear.append(ref())
-        parent.append(clear)
-        values = [constant("PV1BEGIN")]
-        for field in call.keywords:
-            values.extend((constant(field.arg), self._expr(field.value)))
-        values.append(constant("PV1END"))
-        for value in values:
-            add = self._instruction("SetList", "list-add", op="add")
-            add.extend((ref(), value))
-            parent.append(add)
-        send = self._instruction("SentSockets", "SentSockets")
-        send.extend((ref(), constant(str(PORT))))
-        parent.append(send)
+
+        def frame(target, marker, values):
+            clear = self._instruction("SetList", "list-clear", op="clear")
+            clear.append(ref())
+            target.append(clear)
+            for value in (constant(marker), *values, constant("PV1END")):
+                add = self._instruction("SetList", "list-add", op="add")
+                add.extend((ref(), value))
+                target.append(add)
+            send = self._instruction("SentSockets", "SentSockets")
+            send.extend((ref(), constant(str(PORT))))
+            target.append(send)
+
+        header = self._instruction("If", "if")
+        test = element("Comparison", op="=", style="op-eq")
+        test.extend((variable(self.telemetry_count), constant(0)))
+        header.append(test)
+        frame(ET.SubElement(header, "Instructions"), "PV2HEAD", [constant(name) for name in fields])
+        parent.append(header)
+        frame(parent, "PV2DATA", [self._expr(field.value) for field in call.keywords])
+        increment = element("BinaryOp", op="+", style="op-add")
+        increment.extend((variable(self.telemetry_count), constant(1)))
+        cycle = element("BinaryOp", op="%", style="op-mod")
+        cycle.extend((increment, constant(32)))
+        parent.append(self._set(self.telemetry_count, cycle, call))
 
     def _call_statement(self, call: ast.Call) -> ET.Element:
         if isinstance(call.func, ast.Name) and call.func.id == "telemetry_start" and not call.args and not call.keywords:
@@ -464,7 +537,7 @@ class Compiler:
             raise CompileError("keyword arguments are not supported", call)
         if spelling in self.functions:
             block = self._instruction("CallCustomInstruction", "call-custom-instruction", call=spelling)
-            block.extend(self._expr(arg) for arg in call.args)
+            block.extend([self._expr(arg) for arg in call.args])
             return block
         name = CONTROL_ALIASES.get(spelling, spelling)
         if name == "wait" and len(call.args) == 1:

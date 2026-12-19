@@ -22,7 +22,7 @@ def actuator():
         self.assertEqual(len(root.findall("./Instructions/Event")), 2)
         self.assertEqual(len(root.findall(".//SetInput[@input='translateRight']")), 1)
 
-    def test_shared_custom_return_across_threads_is_rejected(self):
+    def test_shared_custom_return_across_threads_is_isolated(self):
         source = """
 x = 0
 def adjust(value):
@@ -34,7 +34,21 @@ def guidance():
 def actuator():
     x = adjust(3)
 """
-        with self.assertRaises(CompileError):
+        root = compile_source(source).program
+        calls = root.findall(".//CallCustomInstruction")
+        self.assertEqual(len({node.get("call") for node in calls}), 2)
+
+    def test_shared_impure_function_is_rejected(self):
+        source = """def publish(v):
+    log(v)
+@FlightStart
+def first():
+    publish(1)
+@FlightStart
+def second():
+    publish(2)
+"""
+        with self.assertRaisesRegex(CompileError, "shared across threads"):
             compile_source(source)
 
     def test_disjoint_worker_functions_get_distinct_return_slots(self):
@@ -60,7 +74,7 @@ def worker():
                         if n.get("variableName") in slots}
         self.assertEqual(caller_slots, slots)
 
-    def test_transitively_shared_helper_is_rejected(self):
+    def test_transitively_shared_helper_is_cloned(self):
         source = """
 x = 0
 def common(v):
@@ -76,8 +90,8 @@ def control():
 def worker():
     x = worker_value(2)
 """
-        with self.assertRaises(CompileError):
-            compile_source(source)
+        root = compile_source(source).program
+        self.assertEqual(len(root.findall(".//CustomInstruction")), 4)
 
     def test_thread_argument_temporaries_are_isolated(self):
         source = """

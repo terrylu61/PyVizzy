@@ -46,7 +46,11 @@ def main():
     def test_three_angles_one_flight(self):
         path = Path(__file__).resolve().parents[1] / "examples/matrix_rotate_by_variable_angle.py"
         actual, _ = replay(compile_source(path.read_text(encoding="utf-8")).program)
-        expected = [0, 2, 1, 0, 90, -1, 2, 0, 180, -2, -1, 0]
-        self.assertEqual(len(actual), len(expected))
-        for observed, reference in zip(actual, expected):
-            self.assertAlmostEqual(observed, reference)
+        self.assertEqual(actual[::2], [0, 90, 180])
+        vectors = actual[1::2]
+        expected = [(2, 1, 0), (-1, 2, 0), (-2, -1, 0)]
+        self.assertEqual(len(vectors), len(expected))
+        for observed, reference in zip(vectors, expected):
+            self.assertEqual(len(observed), len(reference))
+            for component, target in zip(observed, reference):
+                self.assertAlmostEqual(component, target)

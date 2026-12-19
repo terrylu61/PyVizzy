@@ -62,7 +62,22 @@ def main():
 用 `vec(x, y, z)` 构造原生向量，`vec.x(v)`、`vec.y(v)`、`vec.z(v)` 读取
 分量，`vec.dot(a, b)` 计算点积。导入 `numpy as np` 后可用 `np.exp(x)`。
 
-两个 Vizzy 原生向量可以直接用 `v1 + v2` 和 `v1 - v2` 逐分量相加或相减。
+### 原生向量操作
+
+| 写法 | 结果 |
+| --- | --- |
+| `vec(x, y, z)` | 构造三维向量。 |
+| `vec.x(v)`, `vec.y(v)`, `vec.z(v)` | 读取指定分量。 |
+| `a + b`, `a - b`, `-a` | 逐分量相加、相减和取负。 |
+| `s * v`, `v * s`, `v / s` | 用标量缩放，除数须非零。 |
+| `vec.norm(v)` | 将非零向量归一化。 |
+| `vec.length(v)` | 返回向量的欧氏长度。 |
+| `vec.angle(a, b)` | 两个向量的夹角，单位为度。 |
+| `vec.clamp(v, limit)` | 限制模长，上限可用数值或另一个向量的模长。 |
+| `vec.dot(a, b)` | 点积，返回标量。 |
+| `vec.cross(a, b)` | 叉积，返回向量。 |
+| `vec.dist(a, b)` | 欧氏距离。 |
+| `vec.min(a, b)` | 逐分量取较小值。 |
 
 ```python
 from pyvizzy import FlightStart, log, vec
@@ -73,6 +88,7 @@ def main():
     v2 = vec(4, 5, 6)
     log(v1 + v2)  # (5, 7, 9)
     log(v2 - v1)  # (3, 3, 3)
+    log((3 * vec(1, 0, 0) + 4 * vec(0, 1, 0)) / 5)  # (0.6, 0.8, 0)
 ```
 
 `game.read(...)`、`game.input.throttle`、`game.throttle`、`set_input(...)`、
@@ -82,16 +98,15 @@ def main():
 
 ## 多文件程序
 
-绑定入口文件，例如 [import_sibling_function.py](examples/multi_file/import_sibling_function.py)。它可以用 `from arithmetic import twice` 从同级文件导入具名函数。每次构建都会重新读取这些辅助文件，最终只产出一个 Vizzy 程序。辅助文件里可以放普通函数、调用同文件内的其他函数，以及从 `pyvizzy` 导入。事件处理器和全局声明要留在入口文件里。函数名共用一个命名空间。
+绑定入口文件。同目录的模块可以导出普通函数和标量字面量常量，并可导入其他同目录模块。支持 `from arithmetic import twice`、`from arithmetic import twice as double` 和 `import arithmetic as helpers`。不同模块可以定义同名函数。构建时读取源码并生成一份 Vizzy 程序，事件和可变共享状态放在入口文件。循环导入、包导入、相对导入和星号导入暂不支持。
 
-入口文件只允许这些导入：`from pyvizzy import ...`、`import numpy`（或 `import numpy as np`），以及从同级文件导入具名函数（`from arithmetic import twice`）。其他一律拒绝，并报出带位置的编译错误：
+[低通滤波和 PID 示例](examples/control_math/filter_and_pid.py)由两个事件调用同一套纯函数，各自保存滤波值、限幅积分量和上一轮误差，并将两路结果写入 Local Log。
 
-- 包导入：`from pkg.mod import x`
-- 相对导入：`from .mod import x`
-- 别名：`from mod import x as y` 或 `import mod as m`
-- 星号导入：`from mod import *`
-- 导入不存在的同级文件
-- 辅助文件之间互相导入
+[控制函数模块](examples/control_math/controllers.py)提供 `low_pass`、`pid_integral` 和 `pid_output`。采样间隔和滤波时间常数都用秒。每轮先更新滤波值和限幅积分，再用上一轮误差计算输出，最后保存本轮误差。[标量工具模块](examples/control_math/scalar_math.py)还提供 `clamp`、`rate_limit`、`wrap_angle`、`lerp` 和 `deadband`。
+
+```console
+python -m pyvizzy compile examples/control_math/filter_and_pid.py -o examples/generated/filter_and_pid.xml
+```
 
 ## 示例程序
 
@@ -100,6 +115,7 @@ def main():
 | [计数器](examples/loop_while_counter.py) | 一个事件内局部变量、一个循环，以及三条本地日志 |
 | [函数](examples/functions_nested_calls.py) | 一个返回值的函数，以及把和记入日志的指令 |
 | [多文件](examples/multi_file/import_sibling_function.py) | 入口文件导入的辅助文件 |
+| [滤波和 PID](examples/control_math/filter_and_pid.py) | 两个事件复用函数并各自保存状态 |
 | [滚动高度](examples/list_rolling_mean_altitude.py) | 最近若干采样的列表 |
 | [矩阵旋转](examples/matrix_rotate_vector.py) | 对向量施加四分之一转 |
 | [批量矩阵乘法](examples/matrix_batched_product.py) | 把两个 2×4 矩阵作用于同一个四分量向量 |
@@ -196,6 +212,8 @@ pyvizzy: error: source.py:5:9: unknown game query 'Nav.Bogus'
 3. 数据到达 CSV 后，状态会从 **等待游戏遥测** 变为 **正在记录**。点击 **停止遥测** 即可停止。关闭绑定窗口同样会停止它的录制器。
 
 自动录制文件放在 `pyvizzy.json` 旁边的 `telemetry/` 文件夹里。例如 `telemetry/L1_20261201_143052_123456.csv` 包含 craft 名称和录制器本地启动日期时间，精确到六位微秒。更早的录制文件仍留在原位置。
+
+由一个 FlightStart 线程负责发送遥测。首条样本发送表头，之后每隔 32 条样本重发表头，数据帧按字段顺序传数值。中途连接的录制器会等到下一张表头，也可以读取旧版 PV1 数据。
 
 如果是用 VS Code 任务或 CLI 构建，则需要单独启动录制器。下面的命令会等待游戏打开本地遥测端口（10809），然后写入你指定的文件名。每次录制请换一个新文件名。按 Ctrl+C 停止。
 
@@ -297,7 +315,7 @@ python -m unittest discover -v
 
 普通 Python 函数会编译成 Vizzy 自定义指令。位置参数以只读的局部引用形式传入。结尾的 `return expression` 会写入一个按程序生成的返回结果变量。当后续调用可能覆盖中间值时，编译器会先保存它们。参见 `examples/functions_nested_calls.py`，其中的嵌套调用预期记录 7。用 `python -m pyvizzy compile examples/functions_nested_calls.py -o examples/generated/functions_nested_calls.xml` 编译它。这个映射遵循 TestVizzy 里那个双参数自定义指令。生成函数示例在游戏内的执行仍待验证。
 
-多个 FlightStart 处理器可以调用各自不同的函数组。每个自定义函数最多只能属于一个处理器的调用图，且调用不能成环。自定义函数里的赋值会创建函数私有的存储。每个局部变量都要在每条路径上先初始化再读取。用 `global name` 更新共享的模块变量。参数保持只读。参见 `examples/functions_local_scope.py`。支持带字面量默认值的可选参数（`def f(x=1)`）；调用时可以省略尾部参数以使用默认值。早期返回、关键字参数，以及在短路表达式或 while 条件里调用自定义函数，均不支持。
+多个 FlightStart 处理器可以调用同一个纯标量函数。编译器为每个事件分配独立的函数存储和返回槽。带副作用或访问共享状态的函数仍需由单个事件调用，函数调用不能成环。每个局部变量都要在每条路径上先初始化再读取。用 `global name` 更新共享变量。参数保持只读。支持带字面量默认值的可选参数。早期返回、关键字参数，以及在短路表达式或 while 条件里调用自定义函数，均不支持。
 
 - 计数循环支持 `range(stop)` 和 `range(start, stop, step)`。边界只求值一次，且必须得到整数。可选的 step 必须是非零整数字面量。stop 值不包含在内。用 `break` 跳出最内层循环。参见[计数循环](examples/loop_range_with_break.py)。
 - 不支持的特性包括循环 `else`、`continue`、运行时导入、类、异常、推导式、链式比较，以及 Python 库。

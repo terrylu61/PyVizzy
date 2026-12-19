@@ -159,7 +159,7 @@ def main():
         template = "@FlightStart\ndef main():\n    log({})\n"
         vector = "vec(1, 2, 3)"
         other = "vec(4, 5, 6)"
-        cases = [("norm", vector, 1), ("clamp", f"{vector}, 2", 2)]
+        cases = [("norm", vector, 1), ("length", vector, 1), ("clamp", f"{vector}, 2", 2)]
         cases.extend((name, f"{vector}, {other}", 2)
                      for name in ("angle", "clamp", "cross", "dot", "dist", "min"))
         for name, args, arity in cases:
@@ -168,7 +168,7 @@ def main():
                 block = root.find(f".//VectorOp[@op='{name}'][@style='vec-op-{arity}']")
                 self.assertIsNotNone(block)
                 self.assertEqual(len(block), arity)
-        for invalid in (f"vec.norm({vector}, {other})", f"vec.clamp({vector})"):
+        for invalid in (f"vec.norm({vector}, {other})", f"vec.clamp({vector})", "vec.length()"):
             with self.subTest(invalid=invalid), self.assertRaises(CompileError):
                 compile_source(template.format(invalid))
 

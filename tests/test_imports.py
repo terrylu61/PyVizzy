@@ -44,19 +44,20 @@ class ImportValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(CompileError, "relative imports"):
             compile_entry("from .mod import x\n@FlightStart\ndef main():\n    log(1)\n")
 
-    def test_alias_rejected(self):
-        with self.assertRaisesRegex(CompileError, "without aliases"):
+    def test_named_alias(self):
+        self.assertIsNotNone(
             compile_entry(
                 "from arithmetic import twice as t\n@FlightStart\ndef main():\n    log(t(6))\n",
                 {"arithmetic.py": "def twice(v):\n    return v * 2\n"},
-            )
+            ).program.find(".//CustomInstruction")
+        )
 
     def test_plain_import_rejected(self):
         with self.assertRaisesRegex(CompileError, "unsupported import 'csv'"):
             compile_entry("import csv\n@FlightStart\ndef main():\n    log(1)\n")
 
     def test_star_import_rejected(self):
-        with self.assertRaisesRegex(CompileError, "without aliases"):
+        with self.assertRaisesRegex(CompileError, "star imports"):
             compile_entry(
                 "from arithmetic import *\n@FlightStart\ndef main():\n    log(1)\n",
                 {"arithmetic.py": "def twice(v):\n    return v * 2\n"},
@@ -66,8 +67,8 @@ class ImportValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(CompileError, "cannot find sibling module"):
             compile_entry("from missing import x\n@FlightStart\ndef main():\n    log(1)\n")
 
-    def test_helper_importing_helper_rejected(self):
-        with self.assertRaisesRegex(CompileError, "helper files support functions"):
+    def test_helper_importing_helper(self):
+        result = (
             compile_entry(
                 "from arithmetic import twice\n@FlightStart\ndef main():\n    log(twice(6))\n",
                 {
@@ -75,6 +76,22 @@ class ImportValidationTests(unittest.TestCase):
                     "other.py": "def helper(v):\n    return v + 1\n",
                 },
             )
+        )
+        self.assertEqual(len(result.program.findall(".//CustomInstruction")), 2)
+
+    def test_module_namespaces_and_constants(self):
+        result = compile_entry(
+            "import left as l\nimport right as r\nfrom right import LIMIT\n"
+            "value = LIMIT\n@FlightStart\ndef main():\n    log(l.f(value) + r.f(value))\n",
+            {"left.py": "def f(x):\n    return x + 1\n",
+             "right.py": "LIMIT = 4\ndef f(x):\n    return x * LIMIT\n"},
+        )
+        self.assertEqual(len(result.program.findall(".//CustomInstruction")), 2)
+        self.assertEqual(result.program.find(".//Variables/Variable[@name='value']").get("number"), "4")
+
+    def test_circular_import(self):
+        with self.assertRaisesRegex(CompileError, "circular local import"):
+            compile_entry("import a\n", {"a.py": "import b\n", "b.py": "import a\n"})
 
 
 if __name__ == "__main__":

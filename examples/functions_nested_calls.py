@@ -1,4 +1,4 @@
-from pyvizzy import FlightStart, log
+from pyvizzy import FlightStart, log, Set
 
 
 def add_one(value):
@@ -11,4 +11,4 @@ def log_sum(left, right):
 
 @FlightStart
 def main():
-    log_sum(2, 3)
+    log_sum(2, 3) 
